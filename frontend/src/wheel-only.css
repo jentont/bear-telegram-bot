@@ -1,0 +1,42 @@
+main.wheel-only,main.wheel-entry {
+  max-width: none;
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  background: #151419;
+  padding: 20px;
+}
+.wheel-frame {
+  position: relative;
+  width: min(86vw, 70dvh, 460px);
+}
+.wheel-only .dial-stage {
+  width: 100%;
+}
+.wheel-only .wheel-center-action {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  width: max(44px, 12.5%);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.wheel-center-action:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.wheel-notice {
+  position: absolute;
+  inset: 100% 0 auto;
+  text-align: center;
+  font-size: 13px;
+  color: #e0dceb;
+}
+.wheel-entry {
+  text-align: center;
+}

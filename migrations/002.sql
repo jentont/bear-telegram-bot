@@ -1,0 +1,15 @@
+ALTER TABLE users ADD COLUMN reminders boolean NOT NULL DEFAULT false;
+ALTER TABLE payments ADD COLUMN created timestamptz NOT NULL DEFAULT now();
+ALTER TABLE payments ADD COLUMN refunded_at timestamptz;
+ALTER TABLE campaigns ADD COLUMN hold_hours integer NOT NULL DEFAULT 0;
+ALTER TABLE campaigns ADD COLUMN sponsor text NOT NULL DEFAULT '';
+ALTER TABLE campaigns ADD COLUMN starts timestamptz;
+ALTER TABLE completions ADD COLUMN agreed_price numeric(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE completions ADD COLUMN retention_due timestamptz;
+ALTER TABLE completions ADD COLUMN billing_status text NOT NULL DEFAULT 'confirmed';
+CREATE INDEX retention_queue ON completions(retention_due) WHERE billing_status='holding';
+CREATE TABLE user_alerts(id bigserial PRIMARY KEY,uid bigint REFERENCES users,event text,body text,status text DEFAULT 'waiting',due timestamptz DEFAULT now(),UNIQUE(uid,event));
+CREATE INDEX alert_due ON user_alerts(status,due);
+CREATE TABLE campaigns_promotions(id bigserial PRIMARY KEY,title text NOT NULL,description text NOT NULL,url text NOT NULL,starts timestamptz NOT NULL,ends timestamptz NOT NULL);
+CREATE TABLE finance_entries(id bigserial PRIMARY KEY,category text,amount numeric(14,2),reason text,actor bigint,created timestamptz DEFAULT now());
+CREATE TABLE payment_reservations(uid bigint PRIMARY KEY REFERENCES users,checkout text NOT NULL,expires timestamptz NOT NULL);

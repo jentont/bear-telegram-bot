@@ -1,0 +1,12 @@
+.env
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env.*
+!.env.example
+.ruff_cache/
+*.db
+*.sqlite
+*.sqlite3

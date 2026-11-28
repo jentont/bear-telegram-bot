@@ -1,0 +1,100 @@
+type TelegramApp = {
+  initData: string;
+  initDataUnsafe?:{user?:{photo_url?:string}};
+  ready(): void;
+  expand(): void;
+  openTelegramLink(url: string): void;
+  HapticFeedback?: { impactOccurred(style: string): void };
+};
+declare global {
+  interface Window {
+    Telegram?: { WebApp: TelegramApp };
+  }
+}
+export const tg = window.Telegram?.WebApp;
+let token = "";
+export async function download(fmt: string) {
+  const res = await fetch("/api/admin/export/" + fmt, {
+    headers: { Authorization: "Bearer " + token },
+  });
+  if (!res.ok) throw Error("Экспорт недоступен");
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "traffic." + fmt;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<T> {
+  const response = await fetch("/api/" + path, {
+    method,
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok)
+    throw Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : "Проверьте данные и повторите запрос",
+    );
+  return data;
+}
+export async function login() {
+  if (!tg?.initData) throw Error("Откройте Bear кнопкой в чате бота.");
+  tg.ready();
+  tg.expand();
+  token = (await api<{ token: string }>("login", "POST", { data: tg.initData }))
+    .token;
+}
+export type Sector = { title: string; kind: string; weight: number; price?:number; art?:string; gift?:string };
+export type Profile = {
+  username?:string;
+  name: string;
+  activities: {
+    id: number;
+    title: string;
+    description: string;
+    status: string;
+    reward: number;
+  }[];
+  referral_target: number;
+  referral_reward: number;
+  reminders: boolean;
+  promotions: { title: string; description: string; url: string }[];
+  payments: {
+    charge: string;
+    stars: number;
+    status: string;
+    created: string;
+  }[];
+  marketing: boolean;
+  support: string;
+  channel: string | null;
+  balance: number;
+  streak: number;
+  next_bonus: string | null;
+  server_time: string;
+  claimed: string | null;
+  private: boolean;
+  friends: number;
+  theme: boolean;
+  ref: string;
+  admin: boolean;
+  history: { created?:string; id: string; prize: Sector; status: string }[];
+  tasks: {
+    id: number;
+    title: string;
+    url: string;
+    reward: number;
+    done: boolean;
+  }[];
+  wheel: { id: number; sectors: Sector[] };
+};

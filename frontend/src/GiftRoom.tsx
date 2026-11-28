@@ -1,0 +1,65 @@
+import {InviteFriend, WheelSheet} from "./WheelSheet"
+import {GiftStrip} from "./GiftStrip"
+import {useState} from "react"
+import {Ticket,LockKeyhole,Clock3,ChevronLeft,ChevronRight,RotateCw,Check,Star} from "lucide-react"
+import type {Profile,Sector} from "./api"
+import {PrizeDial,Artwork} from "./PrizeDial"
+import {odds,prizeKey} from "./giftArt"
+const paidPrice = Number(import.meta.env.VITE_PAID_SPIN_STARS) || 10
+
+export function GiftRoom({u,sectors,angle,busy,reduced,spinning,left,roll,claim}:{u:Profile;sectors:Sector[];angle:number;busy:boolean;reduced:boolean;spinning:boolean;left:number;roll:()=>void;claim:()=>void}){
+ const canSpin = !busy && (u.balance > 0 || !!sessionStorage.getItem("pending-spin"))
+ const [pick,select]=useState<number|null>(null)
+ const days=Array.from({length:21},(_,i)=>i+1)
+ const [info,showInfo]=useState<"chance"|"friends"|"balance"|null>(null)
+ const total=sectors.reduce((sum,s)=>sum+s.weight,0)
+ const giftWeight=sectors.reduce((sum,s)=>sum+((s.kind==="gift"||s.kind==="demo")?s.weight:0),0)
+ const chance=(total ? (100*giftWeight/total).toLocaleString("ru-RU",{maximumFractionDigits:3}) : "0")+"%"
+ const [day,choose]=useState<number|null>(null)
+ const gifts=[...new Map(sectors.filter(s=>s.kind!=="empty").map(s=>[prizeKey(s),s])).values()]
+ const bearIndex=gifts.findIndex(prize=>prize.art==="standard_bear")
+ if(bearIndex>0) gifts.unshift(...gifts.splice(bearIndex,1))
+ const demo=sectors.some(s=>s.kind==="demo")
+ const clock=[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(x=>String(x).padStart(2,"0")).join(":")
+ const scroll=(n:number)=>document.querySelector(".gift-strip")?.scrollBy({left:n*194,behavior:reduced?"instant":"smooth"})
+ return <div className="gift-room reference-wheel">
+ <div className="wheel-play">
+ <div className="room-title"><h1>Крути колесо</h1><p>И выигрывай подарки бесплатно</p></div>
+ <div className="dial-field">
+   <div className="wheel-tools"><button className="wheel-balance" onClick={()=>showInfo("balance")} aria-label={`Доступные прокруты: ${u.balance}`}><Ticket size={14}/> {u.balance}</button><div>
+     <button onClick={()=>showInfo("chance")}>Шанс {chance}</button>
+     <button onClick={()=>showInfo("friends")}>+{u.referral_reward} {u.referral_reward===1?"спин":"спина"}</button>
+   </div></div>
+   <PrizeDial {...{sectors,angle,spinning,reduced}} interactive={!busy} onSpin={canSpin ? roll : undefined}/>
+ </div>
+ </div>
+ <div className="wheel-details">
+ <div className="streak-line"><div className="line-heading"><h2>Серия</h2><small>{day===null?u.streak+" дн.":"День "+day+(day<=u.streak?" · пройден":" · впереди")}</small></div><div className="day-list">{days.map(d=><button className={(d<=u.streak?"collected ":"")+(d===(day??Math.max(1,u.streak))?"selected":"")} key={d} onClick={()=>choose(d)} aria-label={'День '+d}>{d<=u.streak?<Check size={11}/>:null}{d} день</button>)}</div></div>
+ <div className="line-heading"><h2>Возможные призы</h2></div>
+ <div className="prize-gallery">
+   <GiftStrip>{gifts.map((s,i)=><button className="gift-card" key={i} aria-label={s.title} onClick={()=>select(i)}><Artwork prize={s}/></button>)}</GiftStrip>
+   {gifts.length>6&&<div className="gallery-arrows"><button aria-label="Назад по галерее" onClick={()=>scroll(-1)}><ChevronLeft/></button><button aria-label="Вперёд по галерее" onClick={()=>scroll(1)}><ChevronRight/></button></div>}
+ </div>
+ <div className="daily-line"><Clock3 size={14}/>{u.balance ? <>Доступно прокрутов <strong>{u.balance}</strong></> : left ? <>До бесплатного прокрута <strong>{clock}</strong></> : <button disabled={busy} onClick={claim}>Забрать ежедневную попытку <span>+1</span></button>}</div>
+ <div className="action-line">
+  {canSpin || spinning
+   ? <button className="free-spin" disabled={!canSpin} onClick={roll}><RotateCw size={17}/>{spinning?"Вращается…":"Крутить!"}</button>
+   : <button className="paid-spin" disabled title="Платные вращения отключены">Крутить за {paidPrice} <Star size={16} fill="#ffbf4a" color="#ffbf4a"/> <LockKeyhole size={12}/></button>}
+  {!u.balance && !spinning && <InviteFriend reference={u.ref}/>}
+ </div>
+ {demo&&<p className="wheel-trial">Пробные прокрутки без выдачи подарков</p>}
+ </div>
+ {info&&<WheelSheet label="Правила рулетки" close={()=>showInfo(null)}>
+  <h2 className="sheet-figure">{info==="chance"?chance:info==="balance"?u.balance:`+${u.referral_reward}`}</h2>
+  <strong>{info==="chance"?"Твой шанс на подарок":info==="balance"?"Доступно прокрутов":`Прокруты за каждых ${u.referral_target} друзей`}</strong>
+  <p>{info==="chance"?"Текущий шанс по таблице рулетки. Шансы отдельных подарков можно посмотреть в галерее.":info==="balance"?"Ежедневная попытка доступна после окончания таймера.":`До следующей награды осталось пригласить ${u.referral_target-u.friends%u.referral_target}.`}</p>
+  <InviteFriend reference={u.ref}/>
+ </WheelSheet>}
+ {pick!==null&&gifts[pick]&&<WheelSheet label="Карточка подарка" close={()=>select(null)}>
+  <div className="showpiece"><Artwork prize={gifts[pick]} animated={!reduced}/></div>
+  <h2 className="bears-result-title">{gifts[pick].title}</h2>
+  <p>{gifts[pick].price ? gifts[pick].price+" ★ · " : ""}Вероятность выпадения · {odds(gifts[pick],sectors)}</p>
+  <button className="bears-primary" onClick={()=>select(null)}>К колесу</button>
+ </WheelSheet>}
+ </div>
+}

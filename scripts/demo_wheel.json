@@ -1,0 +1,84 @@
+[
+  {
+    "kind": "demo",
+    "title": "Сердце",
+    "art": "standard_heart",
+    "price": 15,
+    "weight": 12
+  },
+  {
+    "kind": "demo",
+    "title": "Мишка",
+    "art": "standard_bear",
+    "price": 15,
+    "weight": 12
+  },
+  {
+    "kind": "demo",
+    "title": "Коробка",
+    "art": "standard_box",
+    "price": 25,
+    "weight": 10
+  },
+  {
+    "kind": "demo",
+    "title": "Роза",
+    "art": "standard_rose",
+    "price": 25,
+    "weight": 10
+  },
+  {
+    "kind": "demo",
+    "title": "Торт",
+    "art": "standard_cake",
+    "price": 50,
+    "weight": 8
+  },
+  {
+    "kind": "demo",
+    "title": "Букет",
+    "art": "standard_bouquet",
+    "price": 50,
+    "weight": 8
+  },
+  {
+    "kind": "demo",
+    "title": "Ракета",
+    "art": "standard_rocket",
+    "price": 50,
+    "weight": 7
+  },
+  {
+    "kind": "demo",
+    "title": "Кубок",
+    "art": "standard_cup",
+    "price": 100,
+    "weight": 4
+  },
+  {
+    "kind": "demo",
+    "title": "Кольцо",
+    "art": "standard_ring",
+    "price": 100,
+    "weight": 4
+  },
+  {
+    "kind": "demo",
+    "title": "Бриллиант",
+    "art": "standard_diamond",
+    "price": 100,
+    "weight": 4
+  },
+  {
+    "kind": "demo",
+    "title": "Шампанское",
+    "art": "standard_champagne",
+    "price": 50,
+    "weight": 9
+  },
+  {
+    "kind": "empty",
+    "title": "Без приза",
+    "weight": 12
+  }
+]

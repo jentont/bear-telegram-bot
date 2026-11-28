@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 155" role="img" aria-label="Кот Солик">
+<defs><radialGradient id="fur" cx=".36" cy=".22" r=".88"><stop stop-color="#fff4de"/><stop offset=".66" stop-color="#f4cc9c"/><stop offset="1" stop-color="#bb825f"/></radialGradient><linearGradient id="scarf" x2="1" y2=".7"><stop stop-color="#d8c6ff"/><stop offset=".5" stop-color="#ad8ade"/><stop offset="1" stop-color="#6a5296"/></linearGradient></defs>
+<ellipse cx="83" cy="141" rx="51" ry="8" fill="#20232d" opacity=".24"/>
+<path d="M100 128q27 6 30-16c3-18 19-14 15 1q-6 34-44 25" fill="url(#fur)" stroke="#6d5049" stroke-width="3"/>
+<path d="M51 82q-23 35-15 51c10 16 61 17 73-1 5-17-9-44-22-52" fill="url(#fur)" stroke="#755245" stroke-width="3"/>
+<path d="M32 50Q22 31 28 9q18 0 37 20 13-4 26 0 18-22 31-21 6 24-3 45 9 18-4 31-12 17-42 17-32-1-45-20-9-15 4-31Z" fill="url(#fur)" stroke="#765546" stroke-width="3"/>
+<path d="M32 17q11 3 22 15l-19 9zM113 18q-11 5-16 15l17 7z" fill="#e8a892"/>
+<path d="M62 29l6 11 3-12m7 0 1 12 7-11m-57 29 13 4-13 3m87-7-13 4 13 3" fill="#c99167"/>
+<g fill="#312c32"><ellipse cx="50" cy="58" rx="5.5" ry="7"/><ellipse cx="96" cy="58" rx="5.5" ry="7"/></g><g fill="white"><circle cx="48" cy="55" r="2"/><circle cx="94" cy="55" r="2"/></g>
+<path d="M60 71q0-10 14-9 13-1 13 9-1 10-14 12-13-3-13-12" fill="#fff1d4"/><path d="M69 64q5-3 10 0l-5 6z" fill="#6d4945"/><path d="M74 70q-4 8-9 3m9-3q3 8 8 3" fill="none" stroke="#77534b" stroke-width="2" stroke-linecap="round"/>
+<path d="M35 87q36 17 71 0l4 10q-37 18-77 1z" fill="url(#scarf)" stroke="#6a5781" stroke-width="2"/><path d="M94 99l12-4 13 25-13 6z" fill="url(#scarf)"/><path d="M58 113l-2 16m35-16 3 16" stroke="#b68669" stroke-width="3" fill="none"/><g fill="#f6d5ad" stroke="#bd9476" stroke-width="2"><ellipse cx="51" cy="135" rx="15" ry="8"/><ellipse cx="95" cy="135" rx="15" ry="8"/></g>
+</svg>

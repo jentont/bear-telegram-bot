@@ -1,0 +1,4 @@
+-r requirements.txt
+fakeredis>=2.26,<3
+playwright>=1.50,<2
+pytest-asyncio>=0.25,<1

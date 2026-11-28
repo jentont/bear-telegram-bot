@@ -1,0 +1,417 @@
+main:has(.reference-wheel){background:#151419}
+main:has(.reference-wheel) .winter-scene{display:none}
+main:has(.reference-wheel) header .bear-brand{font:780 23px/1.15 system-ui;letter-spacing:.015em;color:#fff}
+main .reference-wheel{max-width:404px;margin:auto}
+main .reference-wheel .room-title{margin:16px 0 9px}
+main .reference-wheel h1{font:italic 950 clamp(25px,6.5vw,30px)/1 system-ui;text-transform:uppercase;letter-spacing:-.05em;background:linear-gradient(90deg,#d8ecff 24%,#c9eaff 48%,#c7aef9 75%);background-clip:text;color:transparent}
+main .reference-wheel .room-title p{font-size:14px;font-weight:690;color:#b5b1ba;margin-top:7px;text-shadow:none}
+.reference-wheel .dial-field{position:relative;padding:20px 0 5px}
+.reference-wheel .wheel-tools{position:absolute;inset:8px 0 auto;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.wheel-tools div{display:grid;justify-items:end;gap:5px}.wheel-tools span,.wheel-tools button{display:flex;align-items:center;gap:5px;background:#2d2b32;color:#fff;border:0;border-radius:20px;padding:5px 10px;font-size:12px;font-weight:750;margin:0;pointer-events:auto}
+main .reference-wheel .dial-stage{width:min(84%,338px);margin:0 auto;filter:drop-shadow(0 4px 9px #0008)}
+.reference-wheel .wheel-hub{filter:drop-shadow(0 0 4px #e5d0fd)}
+main .reference-wheel .streak-line{padding:4px 0 7px;border:0;margin:0}
+main .reference-wheel .line-heading h2{font:690 13px/1.25 system-ui;color:#aeabb3}
+main .reference-wheel .day-list{overflow:auto;scrollbar-width:none;background:#29272e;border-radius:22px;padding:3px;gap:1px;margin-top:5px}
+main .reference-wheel .day-list button{white-space:nowrap;flex:0 0 auto;padding:5px 9px;border:0;background:transparent;color:#cac7cf;border-radius:18px}
+main .reference-wheel .day-list .selected{background:#eae5f8;color:#4e386b;outline:0}
+main .reference-wheel .gift-strip{background:#25232a;border-radius:17px;padding:6px;gap:4px}
+main .reference-wheel .gift-card{flex-basis:58px;background:none;border:0;padding:1px 2px}
+main .reference-wheel .gift-card img{width:50px;height:48px}
+main .reference-wheel .gift-card strong{font-size:10px;margin-top:2px;color:#eee8f6}
+main .reference-wheel .gift-card small{font-size:9px;color:#bbb3c8}
+main .reference-wheel .daily-line{min-height:30px;margin:6px 0 1px}
+main .reference-wheel .action-line{margin:0}
+main .reference-wheel .action-line button.free-spin{height:46px;border:0;border-radius:25px;background:#7934d4;box-shadow:none;color:white}
+main .reference-wheel .action-line button.free-spin:disabled{background:#503579;color:#ded2ec}
+main .reference-wheel .action-line button.paid-spin:disabled{height:46px;border:0;background:#30263c;border-radius:25px;color:#d5c8e5}
+.wheel-trial{font-size:11px;text-align:center;color:#a9a1b4;margin:8px 0 0}
+.wheel-invite{display:block;color:#e2d2ff;margin:6px 0 14px}
+main:has(.reference-wheel),main:has(.reference-wheel) .gift-room{background-color:#151419}
+main .reference-wheel .wheel-tools button{background:#2d2b32;color:#fff;border:0;box-shadow:none}
+main .reference-wheel .action-line button.free-spin{background:#7934d4;color:white}
+main .reference-wheel .action-line button.free-spin:disabled{background:#503579;color:#ded2ec}
+
+main.roulette-page:has(.gift-room){padding-bottom:calc(22px + env(safe-area-inset-bottom, 0px))}
+main.wheel-entry{text-align:center}
+
+/* Let the play area absorb unused height while controls stay in view. */
+main.roulette-page:has(.gift-room) {
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: #151419;
+}
+
+.roulette-page > .ui-content {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+main.roulette-page .reference-wheel {
+  width: 100%;
+  max-width: 398px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+}
+
+.wheel-play {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.roulette-page .dial-field {
+  flex: 1;
+  grid-template-rows: 1fr;
+  place-items: center;
+  padding: 28px 0 9px;
+}
+
+main.roulette-page .dial-stage {
+  width: min(96%, 47dvh, 386px);
+  isolation: isolate;
+}
+
+main.roulette-page .dial-stage::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 5%;
+  border-radius: 50%;
+  box-shadow: 0 3px 16px 9px #0d081943;
+  opacity: .8;
+}
+
+main.roulette-page .dial-stage.moving::after {
+  animation: wheel-luminous-rim 3.65s ease-out;
+}
+
+.roulette-page .wheel-details {
+  min-width: 0;
+}
+
+main.roulette-page .action-line {
+  max-width: none;
+}
+
+@keyframes wheel-luminous-rim {
+  0%, 100% { opacity: .8; transform: scale(1); }
+  18%, 82% { opacity: 1; transform: scale(1.065); }
+  94% { opacity: 1; transform: scale(1.085); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main.roulette-page .dial-stage.moving::after {
+    animation: none;
+  }
+}
+
+/* Short windows keep the controls visible without shrinking body text. */
+@media (max-width: 759px) and (max-height: 700px) {
+  main.roulette-page:has(.gift-room) {
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  main.roulette-page .room-title {
+    margin: 9px 0 3px;
+  }
+
+  main.roulette-page .dial-field {
+    padding: 30px 0 5px;
+  }
+
+  main.roulette-page .dial-stage {
+    width: min(calc(100% - 14px), max(195px, calc(100dvh - 450px)));
+  }
+
+  main.roulette-page .gift-card img {
+    height: 40px;
+  }
+
+  main.roulette-page .daily-line {
+    margin-top: 2px;
+  }
+}
+
+/* The small star field sits behind the pearl rim. */
+main.roulette-page:has(.gift-room) {
+  overflow: clip;
+}
+main.roulette-page .dial-stage::before {
+  content: none;
+}
+main.roulette-page .dial-stage {
+  filter: none;
+}
+.roulette-page .wheel-sparkles {
+  position: absolute;
+  z-index: -1;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  pointer-events: none;
+  fill: #b2a6dc;
+  opacity: .51;
+}
+.roulette-page .wheel-sparkles .bright {
+  fill: #fff9ff;
+}
+.roulette-page .dial-stage.moving .wheel-sparkles {
+  animation: pearl-sparkles 3.65s ease-out;
+}
+.roulette-page .wheel-rim-shine {
+  filter: drop-shadow(0 0 2px #f6e0ff);
+}
+.roulette-page .wheel-empty {
+  font: 750 9px system-ui, sans-serif;
+  fill: #88809e;
+}
+.roulette-page .ink-pointer {
+  width: 16%;
+  right: -5.5%;
+  filter: drop-shadow(0 2px 3px #180f31a3);
+}
+@keyframes pearl-sparkles {
+  0%, 100% { opacity: .51; transform: scale(1); }
+  30%, 83% { opacity: .91; transform: scale(1.045); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roulette-page .dial-stage.moving .wheel-sparkles {
+    animation: none;
+  }
+}
+
+.roulette-page .wheel-tools > button {
+  color: #f6f4f7;
+}
+.roulette-page .wheel-tools button {
+  position: relative;
+  padding-inline: 11px;
+  font-weight: 710;
+}
+.roulette-page .wheel-tools button::after {
+  content: "!";
+  position: absolute;
+  right: -1px;
+  top: -5px;
+  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  display: grid;
+  place-items: center;
+  background: #7837de;
+  color: #fff;
+  font: 800 9px/1 system-ui, sans-serif;
+}
+.roulette-page .wheel-tools .wheel-balance::after {
+  inset-inline: -1px auto;
+}
+.roulette-page .wheel-tools .wheel-balance svg {
+  color: #d78f33;
+}
+.roulette-page .prize-gallery {
+  position: relative;
+  margin-top: 5px;
+}
+main.roulette-page .gift-strip {
+  padding: 8px 9px;
+  min-height: 61px;
+  background: linear-gradient(95deg, #2c2b30, #252429 65%, #1d1c21);
+  align-items: center;
+}
+main.roulette-page .gift-card {
+  flex: 0 0 calc((100% - 20px) / 6);
+  border-radius: 10px;
+}
+main.roulette-page .gift-card img {
+  max-width: 100%;
+}
+.roulette-page .gallery-arrows {
+  display: flex;
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.roulette-page .gallery-arrows button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #3c3b41e8;
+  color: #eeeaf7;
+}
+.roulette-page .gallery-arrows svg {
+  width: 15px;
+}
+main.roulette-page .action-line {
+  display: grid;
+  gap: 8px;
+}
+main.roulette-page .reference-wheel .action-line button.paid-spin:disabled {
+  background: transparent;
+  border: 1px solid #595760;
+  color: #e2dfe9;
+  opacity: .86;
+  font-size: 14px;
+}
+main.roulette-page .reference-wheel .free-spin,
+.roulette-page .bears-primary,
+.bears-sheet .bears-primary {
+  background: #7432cf;
+  color: #fff;
+  border: 0;
+}
+.roulette-page .bears-primary,
+.bears-sheet .bears-primary,
+.bears-sheet .bears-secondary {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 10px 15px;
+  border-radius: 999px;
+  font: 720 14px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.bears-sheet .bears-secondary {
+  margin: 7px 0 0;
+  background: transparent;
+  border: 1px solid #55525c;
+  color: #f4f1f8;
+}
+.bears-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(100%, 430px);
+  max-width: 100%;
+  max-height: min(86dvh, 640px);
+  padding: 0;
+  color: #faf8fc;
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  background: #16151b;
+  box-shadow: 0 -8px 30px #0003;
+  text-align: center;
+  animation: bears-sheet-open .24s ease-out both;
+}
+.bears-sheet::backdrop {
+  background: #050507a1;
+}
+.bears-sheet .bears-sheet-content {
+  padding: 0 14px max(16px, env(safe-area-inset-bottom));
+}
+.bears-sheet .sheet-handle {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 30px;
+  padding: 0;
+  margin: 0 auto;
+  border: 0;
+  background: transparent;
+}
+.bears-sheet .sheet-handle span {
+  width: 25px;
+  height: 5px;
+  border-radius: 8px;
+  background: #535258;
+}
+.bears-sheet :focus-visible {
+  outline: 2px solid #d5b1fc;
+  outline-offset: 2px;
+}
+.bears-sheet .sheet-figure {
+  font: italic 950 41px/1 system-ui, sans-serif;
+  color: #cce8fc;
+  margin: 8px 0 11px;
+}
+.bears-sheet .showpiece {
+  height: 118px;
+  border-radius: 0;
+  background: transparent;
+  clip-path: none;
+}
+.bears-sheet .showpiece img {
+  width: 112px;
+  height: 112px;
+}
+.bears-sheet .bears-result-title {
+  margin: 9px 0 5px;
+  font: italic 900 21px/1.1 system-ui, sans-serif;
+  text-transform: uppercase;
+}
+.bears-sheet p {
+  max-width: 290px;
+  margin: 8px auto 15px;
+  color: #b3b0bb;
+  font-size: 14px;
+}
+@keyframes bears-sheet-open {
+  from { transform: translateY(24px); opacity: .4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bears-sheet { animation: none; }
+}
+
+.roulette-page .wheel-accent {
+  font: 750 9px system-ui, sans-serif;
+  fill: #fffbff;
+  paint-order: stroke;
+  stroke: #4e3c8336;
+  stroke-width: .65;
+}
+.roulette-page .wheel-accent-ice {
+  fill: #5c4fb7;
+  stroke: none;
+}
+@media (min-width: 480px) and (min-height: 900px) {
+  main.roulette-page:has(.gift-room) {
+    padding-top: max(26px, env(safe-area-inset-top));
+    padding-inline: 30px;
+  }
+  main.roulette-page header .bear-brand {
+    font-size: 27px;
+  }
+  main.roulette-page .room-title {
+    margin-top: 29px;
+  }
+  .roulette-page .wheel-play,
+  .roulette-page .dial-field {
+    flex: 0 0 auto;
+  }
+  main.roulette-page .dial-field {
+    padding: 22px 0 4px;
+  }
+  main.roulette-page .dial-stage {
+    width: min(98%, 388px);
+    translate: -4px 0;
+  }
+  main.roulette-page .gift-strip {
+    min-height: 76px;
+  }
+  main.roulette-page .daily-line {
+    margin: 12px 0 4px;
+  }
+  main.roulette-page .wheel-trial {
+    margin-top: 24px;
+  }
+}

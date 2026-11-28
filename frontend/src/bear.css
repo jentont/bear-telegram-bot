@@ -1,0 +1,65 @@
+body:has(main){background:#111213}
+main:has(.winter-scene),main:has(.gift-room){background:#101112;color:#f6f2eb}
+main .winter-scene{background:#101112}
+main .background-mountains{background-size:cover;inset:-18px;transform:translate3d(calc(var(--x,0px)*.29),calc(var(--y,0px)*.35),0)}
+main .foreground-trees{background-size:cover;inset:-22px;mask-image:linear-gradient(to right,#000,transparent 22%,transparent 81%,#000);transform:translate3d(calc(var(--x,0px)*.65),calc(var(--y,0px)*.56),0)}
+main .winter-scene:after{background:linear-gradient(180deg,#1011128f 0%,#10111225 47%,#101112d9 100%)}
+main header .bear-brand{font-family:Georgia,serif;font-weight:600;letter-spacing:.02em;font-size:24px;color:#eee8de}
+main .room-title{display:block;text-align:center;min-height:0;margin:20px 0 17px;animation:ink-in .63s ease-out both}
+main .room-title h1,.ui-content>h1{font-family:Georgia,serif;font-weight:500;letter-spacing:-.035em;font-size:clamp(32px,9vw,48px);line-height:1.05}
+main .room-title p{max-width:none;margin:8px auto 0;font-size:12px;font-weight:400;color:#c8c6c0}
+main .dial-field{display:grid;justify-items:center;gap:6px}
+main .dial-caption{padding:4px 10px;background:#141515;border-color:#62615d;color:#e1ded6}
+main .dial-stage{width:min(calc(100% - 15px),424px)}
+main .dial-stage:before{box-shadow:0 0 32px 3px #d7cfc03a}
+main .dial-stage.moving:before{animation:bear-wheel-glint 3.65s ease-out}
+main .moving .rim-motion{stroke-width:3;filter:drop-shadow(0 0 3px #fff8)}
+main .ink-pointer{filter:drop-shadow(0 0 5px #e1d5bc9c)}
+main .action-line{gap:8px;margin:12px auto 2px;max-width:420px}
+main .action-line button.free-spin{border-radius:14px;height:49px;background:#ede7da;border:1px solid #ece7db;color:#20201e;box-shadow:0 3px 0 #89857a;font-size:14px;letter-spacing:.01em}
+main .action-line button.free-spin:disabled{background:#262725;color:#d4d0c7;border-color:#53534e;box-shadow:none;opacity:1}
+main .action-line button.paid-spin:disabled{height:49px;background:#171817;border:1px dashed #6b6860;color:#bcb8af;border-radius:14px;min-width:76px;font-variant-numeric:tabular-nums}
+main .daily-line{color:#d6d3cc;margin-bottom:5px;font-size:12px}
+main .gift-strip,.inventory{scrollbar-width:none}
+.gift-strip::-webkit-scrollbar,.inventory::-webkit-scrollbar{display:none}
+main .gift-strip{cursor:grab;user-select:none;gap:9px;overscroll-behavior-inline:contain}
+main .gift-strip img{pointer-events:none}
+main .gift-strip.strip-dragging{cursor:grabbing;scroll-snap-type:none}
+main .gift-card{background:#181919eb;border:1px solid #4a4a45;border-radius:12px;color:#f9f5eb}
+main .gift-card:hover{border-color:#9a9588}
+main .streak-line{border-color:#ffffff22}
+main .screen-0>article,main .screen-2>article,main .screen-2>section,main .screen-2>details,.sponsor-trail{background:#191a19f5!important;border:1px solid #464641;border-radius:16px}
+.screen-2>details>summary{padding:2px 0}.preferences article{background:transparent;border:0;border-top:1px solid #494942;border-radius:0;padding:12px 0 0;margin:12px 0}
+.screen-2 .inventory{max-height:140px;margin-top:12px}.screen-2 .spin-record{font-size:13px}
+.sponsor-trail{padding:15px;color:#f1eee5}.section-title,.sponsor-trail li{display:flex;align-items:center;justify-content:space-between;gap:10px}.section-title h2{font:24px/1.1 Georgia,serif;margin:0}.section-title p,.trail-note,.trail-empty{font-size:12px;margin:5px 0;color:#c9c6bd}
+.trail-map{position:relative;height:74px;margin:9px 0 4px}.trail-map svg{width:100%;height:100%;fill:none}.trail-mountain{stroke:#67655e;stroke-width:1}.trail-path{stroke:#c2baaa;stroke-width:1.4;stroke-dasharray:3 4}.trail-map i{position:absolute;width:6px;height:6px;border-radius:50%;background:#191919;border:1px solid #d8d1c4}.trail-map i.reached{background:#eee4d0}.trail-map img{position:absolute;right:0;top:0;width:39px;height:39px;object-fit:contain}
+.trail-note,.trail-empty{display:flex;align-items:center;gap:7px}.trail-empty,.sponsor-trail ul{border-top:1px solid #4e4c45;margin:10px 0 0;padding:10px 0 0}.sponsor-trail li{padding:6px 0}.sponsor-trail li small{display:block}.sponsor-trail li a{color:#f5eddd}
+.admin-page{background:#1d1e1c;color:#f5f2eb}
+@keyframes ink-in{from{opacity:0;transform:translateY(7px);letter-spacing:.02em}to{opacity:1;transform:none}}
+@keyframes bear-wheel-glint{0%,100%{opacity:.55;transform:scale(1)}36%,92%{opacity:1;transform:scale(1.045)}}
+@media(prefers-reduced-motion:reduce){main .room-title,main .dial-stage.moving:before{animation:none}main .background-mountains,main .foreground-trees{transform:none}}
+main .background-mountains,main .foreground-trees{background-image:url('./assets/graphite-valley.webp')}
+/* A quiet grid ties together the illustrated panels, controls and navigation. */
+main .winter-scene:after{background:linear-gradient(180deg,#1112132b,#11121377),repeating-linear-gradient(90deg,transparent 0 31px,#dcd6c509 31px 32px),repeating-linear-gradient(0deg,transparent 0 31px,#dcd6c509 31px 32px)}
+main header .bear-brand,main .room-title h1,.ui-content>h1,.section-title h2{font-family:system-ui,sans-serif;font-weight:780;letter-spacing:-.045em}
+main .room-title{margin:14px 0 10px}
+main .room-title h1{font-size:clamp(30px,8.2vw,42px)}
+main .room-title p{margin-top:4px}
+main .dial-field{gap:2px}
+main .streak-line{padding:8px 0 9px}
+main .gift-room .gift-strip{padding-top:5px}
+main .gift-card{background:radial-gradient(ellipse at 50% 35%,#32312c,#1b1c1d 76%);flex-basis:86px}
+main .gift-card img{width:53px;height:49px}
+main .screen-2 .bear-profile{background:linear-gradient(90deg,#191a19 0%,#191a19b0 50%,#1718184f),url('./assets/graphite-valley.webp') 50% 82%/cover!important}
+main .screen-2 .profile-counts{border-color:#8b898754}
+main .screen-2>details{margin:7px 0;padding:12px 14px}
+main .ui-content>h1{margin:16px 0 12px}
+main .sponsor-trail .trail-map{border-radius:9px;background:linear-gradient(#1e201b6e,#26282134),url('./assets/graphite-valley.webp') center 77%/100% auto}
+main .action-line button.free-spin:disabled{background:#252622;color:#b7b4aa}
+.profile-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:9px;margin-bottom:10px}
+.profile-library>details{border:1px solid #56534b;border-radius:14px;background:#191a19;overflow:hidden}
+.profile-library>details>summary{display:flex;align-items:flex-end;min-height:94px;padding:11px;font-size:14px;color:#fff;background:linear-gradient(transparent,#101110d6),url('./assets/graphite-valley.webp') center 73%/cover}
+.profile-library>details:nth-child(2)>summary{background:linear-gradient(90deg,#141515,#1415157d),url('./assets/engraved-dial.webp') right 22%/82% auto no-repeat}
+.profile-library>details[open]{grid-column:1/-1}
+.profile-library>details[open]>summary{min-height:52px}
+.profile-library>details>p,.profile-library>details>.spin-record,.profile-library>details>.inventory{margin-inline:10px}

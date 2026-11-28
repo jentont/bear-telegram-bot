@@ -1,0 +1,4 @@
+.env
+frontend
+tests
+**/__pycache__
