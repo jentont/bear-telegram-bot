@@ -1,4 +1,12 @@
+.git
 .env
-frontend
-tests
-**/__pycache__
+.env.*
+data/
+node_modules/
+dist/
+**/node_modules/
+**/dist/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+tests/
