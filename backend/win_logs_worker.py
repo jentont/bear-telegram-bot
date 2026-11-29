@@ -10,6 +10,7 @@ from aiogram.exceptions import (
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from .db import engine, cache, rows, one
 from .win_logs_templates import render
+from .win_logs_media import publication_image
 
 bot = Bot(os.environ["BOT_TOKEN"])
 username = os.environ["BOT_USERNAME"].lstrip("@")
@@ -102,7 +103,8 @@ async def publish():
             for r in batch
             if (r["channel"], r["audience"]) == (first["channel"], first["audience"])
         ]
-        if first["audience"] == "owner" or len(group) < 5:
+        with_image = first["audience"] == "public" and settings.get("images", False)
+        if first["audience"] == "owner" or with_image or len(group) < 5:
             group = group[:1]
         if not await cache.set("rate:logs:" + first["channel"], 1, nx=True, ex=3):
             return
@@ -145,16 +147,19 @@ async def publish():
     )
     try:
         message = "\n\n".join(body)
-        photo = (
-            first["prize"].get("photo")
-            if len(group) == 1 and settings.get("images")
-            else None
-        )
-        sent = (
-            await bot.send_photo(target, photo, caption=message, reply_markup=keyboard)
-            if photo and len(message) <= 1024
-            else await bot.send_message(target, message, reply_markup=keyboard)
-        )
+        sent = None
+        if with_image and len(message.encode("utf-16-le")) // 2 <= 1024:
+            prize = first["prize"]
+            if prize["kind"] == "gift" and (photo := prize.get("photo")):
+                try:
+                    sent = await bot.send_photo(target, photo, caption=message, reply_markup=keyboard)
+                except TelegramBadRequest:
+                    logging.info("Configured result photo rejected for spin %s", first["id"])
+            if sent is None:
+                photo = await publication_image(bot, prize)
+                sent = await bot.send_photo(target, photo, caption=message, reply_markup=keyboard)
+        if sent is None:
+            sent = await bot.send_message(target, message, reply_markup=keyboard)
         mid = sent.message_id
     except TelegramRetryAfter as exc:
         status, error, delay = (

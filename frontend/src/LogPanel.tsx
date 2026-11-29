@@ -66,7 +66,7 @@ export function LogPanel() {
   const toggles = {
     enabled: "Автопубликация",
     publish_rare: "Публиковать редкие призы",
-    images: "Прикреплять фото подарка",
+    images: "Прикреплять изображения к результатам",
     button: "Добавлять кнопку в бота",
   };
   return (
@@ -90,6 +90,7 @@ export function LogPanel() {
           {toggles[k]}
         </label>
       ))}
+      <p>Ник виден, когда участник включает его публикацию в мини-приложении.</p>
       <h3>Что публиковать</h3>
       {Object.entries({
         gift: "Подарки",

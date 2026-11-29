@@ -1,9 +1,12 @@
 import json
 from typing import Literal
+from aiogram.exceptions import TelegramAPIError
 from pydantic import BaseModel, Field, model_validator
 from fastapi import Depends, HTTPException
 from .main import app, admin, auth, audit, bot
 from .db import engine, one
+from .game import credit
+from .report import Limits
 
 
 class Campaign(BaseModel):
@@ -44,6 +47,8 @@ class Prize(BaseModel):
     rare: bool = False
     amount: int = Field(default=1, ge=1, le=100)
     photo: str = Field(default="", max_length=512)
+    emoji: str = Field(default="", max_length=32)
+    art: Literal["standard_bear", "diamond_ring", "rose_mystery"] | None = None
 
     @model_validator(mode="after")
     def valid_gift(self):
@@ -66,16 +71,105 @@ class Wheel(BaseModel):
     sectors: list[Prize] = Field(min_length=2, max_length=24)
 
 
+async def telegram_gifts():
+    try:
+        return (await bot.get_available_gifts()).gifts
+    except TelegramAPIError as exc:
+        raise HTTPException(502, "Каталог подарков Telegram временно недоступен") from exc
+
+
+async def stars_balance():
+    try:
+        return (await bot.get_my_star_balance()).amount
+    except TelegramAPIError as exc:
+        raise HTTPException(502, "Баланс Stars временно недоступен") from exc
+
+
+@app.get("/api/admin/gift-catalog")
+async def gift_catalog(uid=Depends(admin)):
+    gifts = await telegram_gifts()
+    balance = await stars_balance()
+    async with engine.begin() as c:
+        limits = await one(c, "SELECT daily, monthly, per_user FROM budget WHERE id=1")
+    return {
+        "gifts": [
+            {"id": g.id, "price": g.star_count, "emoji": g.sticker.emoji or "🎁"}
+            for g in gifts
+            if g.star_count > 0
+        ],
+        "balance": balance,
+        "limits": limits,
+    }
+
+
+class GiftSetup(Limits):
+    gift: str = Field(pattern=r"^[0-9]{1,64}$")
+    title: str = Field(min_length=1, max_length=60)
+    quantity: int = Field(ge=1, le=100000)
+    weight: int = Field(ge=1, le=100000000)
+    price: int = Field(gt=0)
+
+
+@app.post("/api/admin/gift-catalog")
+async def add_catalog_gift(setup: GiftSetup, uid=Depends(admin)):
+    available = {g.id: g for g in await telegram_gifts()}
+    gift = available.get(setup.gift)
+    if gift is None or gift.star_count != setup.price:
+        raise HTTPException(409, "Цена или доступность изменились. Обнови каталог.")
+    if gift.remaining_count is not None and setup.quantity > gift.remaining_count:
+        raise HTTPException(422, "В Telegram осталось меньше подарков, чем указано в запасе")
+    if min(setup.daily, setup.monthly, setup.per_user) < setup.price:
+        raise HTTPException(422, "Каждый лимит выдачи должен покрывать цену подарка")
+    if await stars_balance() < setup.price:
+        raise HTTPException(409, "Баланс бота в Stars должен покрывать цену подарка")
+
+    async with engine.begin() as c:
+        await one(c, "SELECT id FROM budget WHERE id=1 FOR UPDATE")
+        current = await one(
+            c, "SELECT sectors FROM wheel_config_versions ORDER BY id DESC LIMIT 1"
+        )
+        sectors = current["sectors"]
+        if any(s["kind"] == "gift" and s.get("gift") == gift.id for s in sectors):
+            raise HTTPException(409, "Подарок уже на колесе. Меняй остаток и вес в «Управлении проектом».")
+        if len(sectors) >= 24:
+            raise HTTPException(409, "Колесо уже содержит 24 сектора")
+        if any(s["kind"] == "gift" and s["price"] > min(setup.daily, setup.monthly, setup.per_user) for s in sectors):
+            raise HTTPException(422, "Выставь лимиты с учётом остальных подарков на колесе")
+        prize = Prize(
+            kind="gift", title=setup.title, weight=setup.weight, gift=gift.id,
+            price=setup.price, emoji=gift.sticker.emoji or "🎁",
+        )
+        await one(
+            c,
+            "INSERT INTO stock VALUES(:g,:n) ON CONFLICT(gift) DO UPDATE SET qty=excluded.qty RETURNING qty",
+            g=gift.id,
+            n=setup.quantity,
+        )
+        await one(
+            c,
+            "UPDATE budget SET daily=:daily,monthly=:monthly,per_user=:per_user WHERE id=1 RETURNING id",
+            daily=setup.daily, monthly=setup.monthly, per_user=setup.per_user,
+        )
+        saved = await one(
+            c,
+            "INSERT INTO wheel_config_versions(sectors) VALUES(CAST(:s AS jsonb)) RETURNING id",
+            s=json.dumps([*sectors, prize.model_dump()]),
+        )
+        await audit(c, uid, "Подарок Telegram " + gift.id + " · версия колеса " + str(saved["id"]))
+    return saved
+
+
 @app.post("/api/admin/wheel")
 async def configure(w: Wheel, uid=Depends(admin)):
-    telegram_gifts = [
+    selected_gifts = [
         s for s in w.sectors if s.kind == "gift" and s.delivery == "telegram"
     ]
-    if telegram_gifts:
-        catalog = {g.id: g.star_count for g in (await bot.get_available_gifts()).gifts}
-        if any(catalog.get(s.gift) != s.price for s in telegram_gifts):
+    if selected_gifts:
+        catalog = {g.id: g.star_count for g in await telegram_gifts()}
+        if any(catalog.get(s.gift) != s.price for s in selected_gifts):
             raise HTTPException(422, "Проверьте цену и наличие подарка")
     async with engine.begin() as c:
+        await one(c, "SELECT id FROM budget WHERE id=1 FOR UPDATE")
         result = await one(
             c,
             "INSERT INTO wheel_config_versions(sectors) VALUES(CAST(:s AS jsonb)) RETURNING id",
@@ -132,11 +226,16 @@ async def refund(charge: str, uid=Depends(admin)):
     async with engine.begin() as c:
         p = await one(
             c,
-            "UPDATE payments SET status='refunding' WHERE charge=:k AND status='paid' RETURNING uid",
+            "UPDATE payments SET status='refunding' WHERE charge=:k AND status='paid' RETURNING uid,kind",
             k=charge,
         )
         if not p:
             raise HTTPException(409, "Проверьте состояние платежа")
+        if p["kind"] == "spin":
+            user = await one(c, "SELECT balance FROM users WHERE id=:u FOR UPDATE", u=p["uid"])
+            if not user or user["balance"] < 1:
+                raise HTTPException(409, "На балансе участника нет прокрута для возврата")
+            await credit(c, p["uid"], -1, f"refund-spin:{charge}")
         await audit(c, uid, "Возврат " + charge)
     await bot.refund_star_payment(p["uid"], charge)
     async with engine.begin() as c:

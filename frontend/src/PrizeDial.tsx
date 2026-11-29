@@ -4,8 +4,9 @@ import { giftArt, wheelFaces } from "./giftArt"
 import type { Sector } from "./api"
 
 export function Artwork({prize, animated = false}: {prize: Sector; animated?: boolean}) {
+  if (prize.art === "rose_mystery") return <span className="rare-mystery" aria-hidden="true">?</span>;
   const image = giftArt(prize, animated)
-  return image ? <img alt={prize.title} src={image}/> : prize.kind === "bonus" ? <Ticket/> : prize.kind === "empty" ? <Star/> : <Gift/>
+  return image ? <img alt={prize.title} src={image}/> : prize.kind === "bonus" ? <Ticket/> : prize.kind === "empty" ? <Star/> : prize.emoji ? <span aria-hidden="true">{prize.emoji}</span> : <Gift/>
 }
 
 function point(degrees: number, radius: number) {
@@ -129,8 +130,10 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
               stroke="#bcafd0" strokeOpacity=".56" strokeWidth=".75" fill={paint(accent ?? (empty || isWide && slot%2 ? "lavender" : "ivory"))}/>
             <g transform={`translate(${x} ${y}) rotate(${rotation})`}>
               {empty ? <text className="wheel-empty" textAnchor="middle" dominantBaseline="central">Пусто!</text>
-                : accent ? <text className={`wheel-accent wheel-accent-${accent}`} textAnchor="middle" dominantBaseline="central">{prize.title}</text>
+                : prize.art === "rose_mystery" ? <text className="rare-mystery" textAnchor="middle" dominantBaseline="central" fontSize={size}>?</text>
+                : accent && !image && !prize.emoji ? <text className={`wheel-accent wheel-accent-${accent}`} textAnchor="middle" dominantBaseline="central">{prize.title}</text>
                 : image ? <image href={image} x={-size/2} y={-size/2} width={size} height={size}/>
+                : prize.emoji ? <text textAnchor="middle" dominantBaseline="central" fontSize={size * .8}>{prize.emoji}</text>
                 : <svg x={-size/2} y={-size/2} width={size} height={size} viewBox="0 0 28 28" fill="none" stroke="#8b60c8"><Ticket x="2" y="2" /></svg>}
             </g>
           </g>

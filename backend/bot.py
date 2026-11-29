@@ -2,10 +2,14 @@ import asyncio
 import io
 import os
 import secrets
+from html import escape
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from aiogram import Bot, Dispatcher, F
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     BufferedInputFile,
+    FSInputFile,
     InlineKeyboardMarkup,
     InlineKeyboardButton,
     WebAppInfo,
@@ -14,6 +18,9 @@ from aiogram.types import (
 from PIL import Image, ImageDraw, ImageFont
 from .db import cache, engine, one, rows
 from .game import credit
+from .paid_spins import register_paid_spin_handlers
+from .rose_media import ROSE_BANNER, ROSE_EMOJI_KEY, load_chat_emoji
+from .referral_attribution import record_start, referral_progress
 
 bot = Bot(os.environ["BOT_TOKEN"])
 dp = Dispatcher()
@@ -24,6 +31,102 @@ def keyboard(buttons):
     return InlineKeyboardMarkup(
         inline_keyboard=[[InlineKeyboardButton(**b)] for b in buttons]
     )
+
+
+async def rose_message(message, body, markup, *, banner=None, icon="🌹", formatted=False):
+    emoji_id = await cache.get(ROSE_EMOJI_KEY) if icon == "🌹" else None
+    if emoji_id is None:
+        emoji_id = await cache.get(f"rose:pack-emoji:{icon}")
+
+    async def send(text):
+        if banner:
+            return await message.answer_photo(
+                FSInputFile(ROSE_BANNER if banner is True else banner),
+                caption=text, reply_markup=markup, parse_mode="HTML",
+            )
+        return await message.answer(text, reply_markup=markup, parse_mode="HTML")
+
+    content = body if formatted else escape(body)
+    if emoji_id and emoji_id.isascii() and emoji_id.isdigit():
+        try:
+            return await send(f'<tg-emoji emoji-id="{emoji_id}">{icon}</tg-emoji> {content}')
+        except TelegramBadRequest:
+            pass
+    return await send(f"{icon} {content}")
+
+
+def mini_app(section=None):
+    url = urlsplit(os.environ["WEBAPP_URL"])
+    if section is not None:
+        query = dict(parse_qsl(url.query))
+        query["section"] = section
+        url = url._replace(query=urlencode(query))
+    return WebAppInfo(url=urlunsplit(url))
+
+
+async def home(message, uid):
+    from .config import current
+    from .sponsors import available
+
+    async with engine.begin() as c:
+        profile = await one(
+            c, "SELECT balance,streak FROM users WHERE id=:u AND active AND NOT blocked", u=uid,
+        )
+        if profile is None:
+            return
+        progress = await referral_progress(c, uid)
+        settings = await current(c)
+        wheel = await one(c, "SELECT sectors FROM wheel_config_versions ORDER BY id DESC LIMIT 1")
+        logs = await one(c, "SELECT config FROM win_logs_settings WHERE id=1")
+
+    sectors = wheel["sectors"]
+    total = sum(p["weight"] for p in sectors)
+    chance = 100 * sum(p["weight"] for p in sectors if p["kind"] == "gift") / total if total else 0
+    display = f"{chance:.4g}".replace(".", ",")
+    caption = (
+        "<b>Добро пожаловать в Rose Spin</b>\n\n"
+        "Открывай колесо, забирай ежедневные прокруты и приглашай друзей. "
+        f"За каждые {settings.referral_target} подтверждённых приглашений "
+        f"начисляем +{settings.referral_reward} к балансу.\n\n"
+        f"<blockquote>Прокрутов на балансе: {profile['balance']}\n"
+        f"Подтверждено друзей: {progress['friends']} · в ожидании: {progress['friends_pending']}\n"
+        f"Шанс на подарок: {display}%\n"
+        f"Серия дней: {profile['streak']}</blockquote>"
+    )
+    buttons = [
+        dict(text="Открыть колесо", web_app=mini_app(), style="primary"),
+        dict(text="Пригласить друга", web_app=mini_app("invite")),
+    ]
+    if await available(uid):
+        buttons.append(dict(text="Бонусы от спонсоров", callback_data="rose:sponsors"))
+    channel = logs["config"].get("channel", "")
+    if channel.startswith("@"):
+        buttons.append(dict(text="Лента результатов", url="https://t.me/" + channel[1:]))
+    await rose_message(message, caption, keyboard(buttons), banner=ROSE_BANNER, formatted=True)
+
+
+@dp.callback_query(F.data == "rose:home", F.message.chat.type == "private")
+async def home_callback(query):
+    await query.answer()
+    await home(query.message, query.from_user.id)
+
+
+@dp.message(Command("roseemoji"))
+async def rose_emoji(message):
+    if message.from_user.id != int(os.environ["OWNER_ID"]):
+        return
+    emoji = next(
+        (entry.custom_emoji_id for entry in message.entities or [] if entry.type == "custom_emoji"),
+        None,
+    )
+    if emoji:
+        await cache.set(ROSE_EMOJI_KEY, emoji)
+        await rose_message(message, "Так будет выглядеть значок в сообщениях Rose Spin.", None)
+    elif message.text.split(maxsplit=1)[-1] == "off":
+        await cache.set(ROSE_EMOJI_KEY, "off")
+        await message.answer("Установлена обычная роза 🌹.")
+    else:
+        await message.answer("Отправь команду /roseemoji и вставь рядом розу из набора премиум-эмодзи.")
 
 
 async def challenge(m, uid, accessible=False):
@@ -79,14 +182,16 @@ async def menu(m, uid):
         channels = await rows(
             c, "SELECT * FROM campaigns WHERE enabled AND mandatory ORDER BY id"
         )
-    await m.answer(
-        "🧸 Чтобы открыть первый прокрут, подпишись на каналы спонсоров и нажми «Готово»."
+    await rose_message(
+        m,
+        "Чтобы открыть колесо, подпишись на каналы спонсоров и нажми «Готово»."
         if channels
-        else "🧸 Всё готово. Нажми «Готово», чтобы открыть колесо.",
-        reply_markup=keyboard(
+        else "Всё готово. Нажми «Готово», чтобы открыть колесо.",
+        keyboard(
             [dict(text=x["title"], url=x["url"]) for x in channels]
             + [dict(text="✓ Готово", callback_data="verify")]
         ),
+        banner=True,
     )
 
 
@@ -95,29 +200,17 @@ async def start(m):
     u = m.from_user
     arg = (m.text.split(maxsplit=1) + [""])[1][:64]
     async with engine.begin() as c:
-        ref = arg[4:] if arg.startswith("ref_") else ""
-        inviter = (
-            await one(
-                c,
-                "SELECT id FROM users WHERE id=:i AND active AND NOT blocked",
-                i=int(ref),
-            )
-            if ref.isdecimal() and len(ref) < 19 and int(ref) != u.id
-            else None
-        )
-        profile = await one(
-            c,
-            "INSERT INTO users(id,name,username,inviter,source) VALUES(:i,:n,:h,:r,:s) ON CONFLICT(id) DO UPDATE SET name=excluded.name,username=excluded.username RETURNING *",
-            i=u.id,
-            n=u.first_name,
-            h=u.username,
-            r=inviter["id"] if inviter else None,
-            s=arg or "direct",
-        )
+        profile = await record_start(c, u.id, u.first_name, u.username, arg)
         if arg == "livewins":
             await rows(c, "INSERT INTO visits(uid) VALUES(:i) RETURNING id", i=u.id)
-    if not profile["blocked"]:
-        await (menu(m, u.id) if profile["captcha"] else challenge(m, u.id))
+    if profile["blocked"]:
+        return
+    if not profile["captcha"]:
+        await challenge(m, u.id)
+    elif profile["active"]:
+        await home(m, u.id)
+    else:
+        await menu(m, u.id)
 
 
 async def member(uid, chat):
@@ -164,20 +257,7 @@ async def verify(q):
                 from .referrals import qualify
 
                 await qualify(c, uid, u["inviter"], settings)
-        profile = await one(
-            c, "SELECT balance,streak FROM users WHERE id=:u", u=uid
-        )
-    heading = (
-        "🧸 Доступен прокрут рулетки!"
-        if profile["balance"] else "🧸 Колесо подарков"
-    )
-    await q.message.answer(
-        f"{heading}\n\nДоступно прокрутов: {profile['balance']}\n"
-        f"Серия дней: {profile['streak']}",
-        reply_markup=keyboard(
-            [dict(text="Открыть рулетку", web_app=WebAppInfo(url=os.environ["WEBAPP_URL"]))]
-        ),
-    )
+    await home(q.message, uid)
 
 
 @dp.message(Command("admin"))
@@ -203,7 +283,7 @@ async def admin_menu(message):
     query["section"] = "admin"
     admin_url = urlunsplit(url._replace(query=urlencode(query)))
     await message.answer(
-        f"Администрирование Bear\nАктивные участники: {stats['players']}\n"
+        f"Администрирование Rose Spin\nАктивные участники: {stats['players']}\n"
         f"Активные каналы: {stats['channels']}\nПризов в очереди: {stats['pending']}",
         reply_markup=keyboard([{"text": "Настройки и отчёты", "web_app": WebAppInfo(url=admin_url)}]),
     )
@@ -220,12 +300,15 @@ async def theme(m):
     )
 
 
+register_paid_spin_handlers(dp)
+
+
 @dp.pre_checkout_query()
 async def checkout(q):
     async with engine.begin() as c:
         eligible = await one(
             c,
-            "SELECT id FROM users WHERE id=:u AND active AND NOT blocked AND NOT EXISTS(SELECT 1 FROM payments WHERE uid=:u AND status='paid')",
+            "SELECT id FROM users WHERE id=:u AND active AND NOT blocked AND NOT EXISTS(SELECT 1 FROM payments WHERE uid=:u AND status='paid' AND kind='theme')",
             u=q.from_user.id,
         )
     ok = bool(
@@ -265,6 +348,11 @@ async def support(m):
     await m.answer(os.environ["SUPPORT_CONTACT"])
 
 
+from .rose_sponsors_bot import register_sponsor_handlers
+
+register_sponsor_handlers(dp, rose_message, keyboard)
+
+
 @dp.message(F.text)
 async def answer(m):
     uid = m.from_user.id
@@ -286,6 +374,16 @@ async def answer(m):
         if attempts >= 5:
             await cache.setex(f"cap-lock:{uid}", 600, 1)
         await m.answer("Ответ не совпал. Нажмите /start для новой проверки.")
+
+
+async def refresh_chat_emoji(bot):
+    try:
+        await asyncio.wait_for(load_chat_emoji(bot, cache), timeout=8)
+    except asyncio.TimeoutError:
+        pass
+
+
+dp.startup.register(refresh_chat_emoji)
 
 
 if __name__ == "__main__":

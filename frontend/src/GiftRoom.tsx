@@ -1,13 +1,12 @@
 import {InviteFriend, WheelSheet} from "./WheelSheet"
 import {GiftStrip} from "./GiftStrip"
 import {useState} from "react"
-import {Ticket,LockKeyhole,Clock3,ChevronLeft,ChevronRight,RotateCw,Check,Star} from "lucide-react"
-import type {Profile,Sector} from "./api"
+import {Ticket,Clock3,ChevronLeft,ChevronRight,RotateCw,Check,Star} from "lucide-react"
+import {tg, type Profile, type Sector} from "./api"
 import {PrizeDial,Artwork} from "./PrizeDial"
 import {odds,prizeKey} from "./giftArt"
-const paidPrice = Number(import.meta.env.VITE_PAID_SPIN_STARS) || 10
 
-export function GiftRoom({u,sectors,angle,busy,reduced,spinning,left,roll,claim}:{u:Profile;sectors:Sector[];angle:number;busy:boolean;reduced:boolean;spinning:boolean;left:number;roll:()=>void;claim:()=>void}){
+export function GiftRoom({u,sectors,angle,busy,reduced,spinning,left,roll,claim,buy}:{u:Profile;sectors:Sector[];angle:number;busy:boolean;reduced:boolean;spinning:boolean;left:number;roll:()=>void;claim:()=>void;buy:()=>void}){
  const canSpin = !busy && (u.balance > 0 || !!sessionStorage.getItem("pending-spin"))
  const [pick,select]=useState<number|null>(null)
  const days=Array.from({length:21},(_,i)=>i+1)
@@ -24,7 +23,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,left,roll,claim}
  const scroll=(n:number)=>document.querySelector(".gift-strip")?.scrollBy({left:n*194,behavior:reduced?"instant":"smooth"})
  return <div className="gift-room reference-wheel">
  <div className="wheel-play">
- <div className="room-title"><h1>Крути колесо</h1><p>И выигрывай подарки бесплатно</p></div>
+ <div className="room-title"><h1>Крути колесо</h1><p>{giftWeight ? "И выигрывай подарки бесплатно" : "Доступны бесплатные прокруты"}</p></div>
  <div className="dial-field">
    <div className="wheel-tools"><button className="wheel-balance" onClick={()=>showInfo("balance")} aria-label={`Доступные прокруты: ${u.balance}`}><Ticket size={14}/> {u.balance}</button><div>
      <button onClick={()=>showInfo("chance")}>Шанс {chance}</button>
@@ -40,11 +39,14 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,left,roll,claim}
    <GiftStrip>{gifts.map((s,i)=><button className="gift-card" key={i} aria-label={s.title} onClick={()=>select(i)}><Artwork prize={s}/></button>)}</GiftStrip>
    {gifts.length>6&&<div className="gallery-arrows"><button aria-label="Назад по галерее" onClick={()=>scroll(-1)}><ChevronLeft/></button><button aria-label="Вперёд по галерее" onClick={()=>scroll(1)}><ChevronRight/></button></div>}
  </div>
+ {!giftWeight && <p className="wheel-trial">Подарки Telegram ещё не добавлены.</p>}
  <div className="daily-line"><Clock3 size={14}/>{u.balance ? <>Доступно прокрутов <strong>{u.balance}</strong></> : left ? <>До бесплатного прокрута <strong>{clock}</strong></> : <button disabled={busy} onClick={claim}>Забрать ежедневную попытку <span>+1</span></button>}</div>
  <div className="action-line">
   {canSpin || spinning
    ? <button className="free-spin" disabled={!canSpin} onClick={roll}><RotateCw size={17}/>{spinning?"Вращается…":"Крутить!"}</button>
-   : <button className="paid-spin" disabled title="Платные вращения отключены">Крутить за {paidPrice} <Star size={16} fill="#ffbf4a" color="#ffbf4a"/> <LockKeyhole size={12}/></button>}
+   : u.paid_spin_price && tg?.openInvoice
+     ? <button className="paid-spin" disabled={busy} onClick={buy}>Прокрут за {u.paid_spin_price} <Star size={16} fill="#ffbf4a" color="#ffbf4a"/></button>
+     : null}
   {!u.balance && !spinning && <InviteFriend reference={u.ref}/>}
  </div>
  {demo&&<p className="wheel-trial">Пробные прокрутки без выдачи подарков</p>}
@@ -52,7 +54,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,left,roll,claim}
  {info&&<WheelSheet label="Правила рулетки" close={()=>showInfo(null)}>
   <h2 className="sheet-figure">{info==="chance"?chance:info==="balance"?u.balance:`+${u.referral_reward}`}</h2>
   <strong>{info==="chance"?"Твой шанс на подарок":info==="balance"?"Доступно прокрутов":`Прокруты за каждых ${u.referral_target} друзей`}</strong>
-  <p>{info==="chance"?"Текущий шанс по таблице рулетки. Шансы отдельных подарков можно посмотреть в галерее.":info==="balance"?"Ежедневная попытка доступна после окончания таймера.":`До следующей награды осталось пригласить ${u.referral_target-u.friends%u.referral_target}.`}</p>
+  <p>{info==="chance"?"Текущий шанс по таблице рулетки. Шансы отдельных подарков можно посмотреть в галерее.":info==="balance"?"Ежедневная попытка доступна после окончания таймера.":`Подтверждено: ${u.friends}. В ожидании: ${u.friends_pending}. До бонуса осталось: ${u.referral_target-u.friends%u.referral_target}.`}</p>
   <InviteFriend reference={u.ref}/>
  </WheelSheet>}
  {pick!==null&&gifts[pick]&&<WheelSheet label="Карточка подарка" close={()=>select(null)}>

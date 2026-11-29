@@ -50,13 +50,9 @@ def render(row, config, bot):
         if prize.get("rare")
         else config.get("template", NORMAL)
     )
-    if (
-        prize.get("kind") in ("empty", "bonus")
-        and config.get("template", NORMAL) == NORMAL
-    ):
-        template = (
-            "Результат вращения · {username}\n{gift_name} · {chance}%\n@{bot_username}"
-        )
+    if prize.get("kind") in ("empty", "bonus"):
+        outcome = "Без приза" if prize["kind"] == "empty" else "{gift_name}"
+        template = outcome + " · {username}\nШанс сектора {chance}% · @{bot_username}"
     return validate(template).format(
         username=handle,
         name=name,

@@ -4,6 +4,9 @@ type TelegramApp = {
   ready(): void;
   expand(): void;
   openTelegramLink(url: string): void;
+  isVersionAtLeast?(version: string): boolean;
+  shareMessage?(id: string): void;
+  openInvoice?(url: string, callback: (status: string) => void): void;
   HapticFeedback?: { impactOccurred(style: string): void };
 };
 declare global {
@@ -48,13 +51,13 @@ export async function api<T>(
   return data;
 }
 export async function login() {
-  if (!tg?.initData) throw Error("Откройте Bear кнопкой в чате бота.");
+  if (!tg?.initData) throw Error("Откройте Rose Spin кнопкой в чате бота.");
   tg.ready();
   tg.expand();
   token = (await api<{ token: string }>("login", "POST", { data: tg.initData }))
     .token;
 }
-export type Sector = { title: string; kind: string; weight: number; price?:number; art?:string; gift?:string };
+export type Sector = { title: string; kind: string; weight: number; price?:number; art?:string; gift?:string; emoji?:string };
 export type Profile = {
   username?:string;
   name: string;
@@ -79,12 +82,15 @@ export type Profile = {
   support: string;
   channel: string | null;
   balance: number;
+  paid_spin_price: number | null;
   streak: number;
   next_bonus: string | null;
   server_time: string;
   claimed: string | null;
   private: boolean;
   friends: number;
+  friends_pending: number;
+  referral_spins: number;
   theme: boolean;
   ref: string;
   admin: boolean;

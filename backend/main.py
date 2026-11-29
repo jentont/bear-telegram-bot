@@ -2,12 +2,17 @@ import os
 import secrets
 from datetime import datetime, timezone, timedelta
 from uuid import UUID
+from urllib.parse import urljoin
+from aiogram.exceptions import TelegramAPIError
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, InlineQueryResultPhoto
+from fastapi.responses import FileResponse
 from typing import Literal
 from fastapi import FastAPI, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from .db import cache, engine, one, rows
 from .security import identity
 from .game import credit, spin
+from .referral_attribution import referral_progress
 from .bot import bot, member
 from .win_logs_templates import validate, NORMAL, RARE
 
@@ -66,6 +71,42 @@ async def admin(uid=Depends(auth)):
     return uid
 
 
+@app.get("/api/rose-banner.jpg", include_in_schema=False)
+async def rose_banner():
+    from .rose_media import ROSE_INVITE_BANNER
+
+    return FileResponse(ROSE_INVITE_BANNER, media_type="image/jpeg")
+
+
+def referral_url(uid):
+    return f"https://t.me/{os.environ['BOT_USERNAME'].lstrip('@')}?start=ref_{uid}"
+
+
+@app.post("/api/invitation")
+async def invitation(uid=Depends(auth)):
+    banner = urljoin(os.environ["WEBAPP_URL"], "/api/rose-banner.jpg")
+    try:
+        prepared = await bot.save_prepared_inline_message(
+            user_id=uid,
+            result=InlineQueryResultPhoto(
+                id="rose-invite",
+                photo_url=banner,
+                thumbnail_url=banner,
+                photo_width=640,
+                photo_height=360,
+                caption="🌹 Приглашаю тебя в Rose Spin! Открой колесо подарков в Telegram.",
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                    InlineKeyboardButton(text="Открыть Rose Spin", url=referral_url(uid)),
+                ]]),
+            ),
+            allow_user_chats=True,
+            allow_group_chats=True,
+        )
+    except TelegramAPIError as exc:
+        raise HTTPException(502, "Предпросмотр приглашения недоступен") from exc
+    return {"id": prepared.id}
+
+
 @app.get("/api/me")
 async def me(uid=Depends(auth)):
     async with engine.begin() as c:
@@ -86,17 +127,14 @@ async def me(uid=Depends(auth)):
         settings = await current(c)
         u["referral_target"] = settings.referral_target
         u["referral_reward"] = settings.referral_reward
-        u["friends"] = (
-            await one(
-                c,
-                "SELECT count(*) AS n FROM referrals WHERE inviter=:u AND status='confirmed'",
-                u=uid,
-            )
-        )["n"]
+        u.update(await referral_progress(c, uid))
+        from .paid_spins import PAID_SPIN_PRICE, paid_spins_enabled
+
+        u["paid_spin_price"] = PAID_SPIN_PRICE if paid_spins_enabled() else None
         u["theme"] = bool(
             await one(
                 c,
-                "SELECT charge FROM payments WHERE uid=:u AND status='paid' LIMIT 1",
+                "SELECT charge FROM payments WHERE uid=:u AND status='paid' AND kind='theme' LIMIT 1",
                 u=uid,
             )
         )
@@ -125,9 +163,7 @@ async def me(uid=Depends(auth)):
         u["wheel"] = await one(
             c, "SELECT * FROM wheel_config_versions ORDER BY id DESC LIMIT 1"
         )
-        u["ref"] = (
-            "https://t.me/" + os.environ["BOT_USERNAME"] + "?start=ref_" + str(uid)
-        )
+        u["ref"] = referral_url(uid)
         from .roles import role_of
 
         u["role"] = await role_of(c, uid)
@@ -184,24 +220,9 @@ async def daily(uid=Depends(auth)):
 
 @app.post("/api/task/{task}")
 async def complete(task: int, uid=Depends(auth)):
-    async with engine.begin() as c:
-        ch = await one(
-            c,
-            "SELECT * FROM campaigns WHERE enabled AND NOT mandatory AND id=:i",
-            i=task,
-        )
-        if not ch:
-            raise HTTPException(404, "Задание завершено")
-        try:
-            ok = await member(uid, ch["chat"])
-        except Exception:
-            raise HTTPException(503, "Проверка канала недоступна")
-        if not ok:
-            raise HTTPException(409, "Подписка пока не подтверждена")
-        from .sponsors import confirm
+    from .sponsors import claim
 
-        await confirm(c, uid, task)
-        await credit(c, uid, ch["reward"], f"task:{task}")
+    await claim(uid, task, member)
     return {"ok": True}
 
 

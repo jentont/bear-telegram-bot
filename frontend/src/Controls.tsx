@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "./api";
+import { api, type Sector } from "./api";
 const commands: Record<string, { path: string; example: unknown }> = {
   "Закрепить информацию о канале": { path: "pin", example: {} },
   "Лимиты выдачи в Stars": {
@@ -167,7 +167,32 @@ const titles: Record<string, string> = {
   unit_price: "Стоимость подписчика, ₽",
   capacity: "Лимит выполнений",
 };
-export function Controls() {
+const rarePresets = [
+  {kind: "gift", gift: "RoseSignedBear", title: "Мишка с росписью от @nudick",
+   weight: 10, delivery: "manual", price: 0, art: "standard_bear", rare: true},
+  {kind: "gift", gift: "RoseNft", title: "NFT-лот",
+   weight: 1, delivery: "manual", price: 0, art: "diamond_ring", rare: true},
+  {kind: "gift", gift: "RosePremium3", title: "Telegram Premium · 3 месяца",
+   weight: 1, delivery: "premium", months: 3, price: 1000, emoji: "🌟", rare: true},
+  {kind: "gift", gift: "RoseMystery", title: "Таинственный знак вопроса",
+   weight: 1, delivery: "manual", price: 0, art: "rose_mystery", rare: true},
+];
+
+function rareWheel(sectors: Sector[]) {
+  const common = sectors.filter((prize) => !rarePresets.some((rare) => rare.gift === prize.gift));
+  if (!common.length) common.push({ kind: "empty", title: "Без приза", weight: 1 });
+  const target = 1000000 - rarePresets.reduce((sum, prize) => sum + prize.weight, 0);
+  const total = common.reduce((sum, prize) => sum + prize.weight, 0);
+  const scaled = common.map((prize) => ({ ...prize, weight: Math.max(1, Math.floor(prize.weight * target / total)) }));
+  const remainder = target - scaled.reduce((sum, prize) => sum + prize.weight, 0);
+  const heaviest = scaled.indexOf(scaled.reduce((a, b) => a.weight >= b.weight ? a : b));
+  scaled[heaviest].weight += remainder;
+  return [...scaled, ...rarePresets.map((prize) => ({
+    ...prize, price: sectors.find((current) => current.gift === prize.gift)?.price ?? prize.price,
+  }))];
+}
+
+export function Controls({sectors}: {sectors: Sector[]}) {
   const names = Object.keys(commands);
   const [name, select] = useState(names[0]),
     [fields, edit] = useState<Record<string, string>>({}),
@@ -227,6 +252,16 @@ export function Controls() {
   return (
     <section>
       <h2>Управление проектом</h2>
+      {sectors.length > 0 && <details>
+        <summary>Редкие призы</summary>
+        <p>Мишка с росписью выпадает с шансом 1 к 100 000. NFT, Premium и «?» — по 1 к 1 000 000. Перед сохранением укажи стоимость ручных призов, заведи запас каждого подарка и выставь лимиты Stars.</p>
+        <button type="button" disabled={busy || sectors.filter((prize) => !rarePresets.some((rare) => rare.gift === prize.gift)).length > 20}
+          onClick={() => {
+            select("Сохранить версию колеса");
+            edit({sectors: JSON.stringify(rareWheel(sectors), null, 2)});
+            set("");
+          }}>Подставить редкие призы</button>
+      </details>}
       <select
         aria-label="Действие"
         value={name}

@@ -73,3 +73,25 @@ label textarea {
 progress {
   accent-color: #b79aff;
 }
+.admin-gift-preview img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+.admin-gift-preview span {
+  font-size: 2.5rem;
+}
+
+.rare-mystery {
+  color: #ffe2ff;
+  fill: currentColor;
+  font-weight: 850;
+  filter: drop-shadow(0 0 4px #fc57d8) drop-shadow(0 0 6px #ad49ff);
+}
+.showpiece .rare-mystery {
+  font-size: 5rem;
+}
+.gift-card .rare-mystery {
+  font-size: 1.75rem;
+}

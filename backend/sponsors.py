@@ -1,5 +1,6 @@
 from fastapi import HTTPException
-from .db import one
+from .db import engine, one, rows
+from .game import credit
 
 
 async def confirm(c, uid, campaign):
@@ -29,3 +30,46 @@ async def confirm(c, uid, campaign):
         await one(
             c, "UPDATE campaigns SET enabled=false WHERE id=:i RETURNING id", i=campaign
         )
+
+
+async def available(uid, *, task=None, offset=0):
+    async with engine.begin() as c:
+        return await rows(
+            c,
+            """SELECT id,title,url,reward FROM campaigns
+               WHERE enabled AND NOT mandatory AND reward>0
+                 AND (CAST(:task AS bigint) IS NULL OR id=:task)
+                 AND EXISTS(SELECT 1 FROM users WHERE id=:uid AND active AND NOT blocked)
+                 AND NOT EXISTS(SELECT 1 FROM completions WHERE uid=:uid AND campaign=campaigns.id)
+               ORDER BY id DESC LIMIT 9 OFFSET :offset""",
+            uid=uid, task=task, offset=offset,
+        )
+
+
+async def claim(uid, task, check_member):
+    async with engine.begin() as c:
+        user = await one(
+            c, "SELECT id FROM users WHERE id=:u AND active AND NOT blocked FOR UPDATE", u=uid,
+        )
+        if not user:
+            raise HTTPException(403, "Сначала пройди проверку через /start")
+        ch = await one(
+            c,
+            """SELECT chat,enabled,reward,EXISTS(
+                   SELECT 1 FROM completions WHERE uid=:u AND campaign=campaigns.id
+               ) AS done FROM campaigns WHERE NOT mandatory AND id=:i""",
+            u=uid, i=task,
+        )
+        if ch and ch["done"]:
+            return None
+        if not ch or not ch["enabled"]:
+            raise HTTPException(404, "Задание завершено")
+        try:
+            subscribed = await check_member(uid, ch["chat"])
+        except Exception as exc:
+            raise HTTPException(503, "Проверка канала недоступна") from exc
+        if not subscribed:
+            raise HTTPException(409, "Подписка пока не подтверждена")
+        await confirm(c, uid, task)
+        await credit(c, uid, ch["reward"], f"task:{task}")
+        return ch["reward"]

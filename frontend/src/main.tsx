@@ -8,6 +8,8 @@ import {odds,wheelFaces} from "./giftArt";
 import "./room.css";
 import "./winter.css";
 import { Controls } from "./Controls";
+import { PayoutPrivacy } from "./PayoutPrivacy";
+import { GiftCatalog } from "./GiftCatalog";
 import { Traffic } from "./Traffic";
 import { LogPanel as Admin } from "./LogPanel";
 import { api, login, tg, type Profile, type Sector } from "./api";
@@ -15,7 +17,8 @@ import "./style.css";
 import "./admin.css";
 import "./bears-wheel.css";
 import { useReducedMotion } from "framer-motion";
-const adminPage = location.pathname === "/admin" || new URLSearchParams(location.search).get("section") === "admin";
+const section = new URLSearchParams(location.search).get("section");
+const adminPage = location.pathname === "/admin" || section === "admin";
 function App() {
   const reduced = useReducedMotion();
   const [u, set] = useState<Profile>(),
@@ -23,6 +26,7 @@ function App() {
     [busy, lock] = useState(false),
     [angle, rotate] = useState(0),
     [sectors, wheel] = useState<Sector[]>([]);
+  const [inviting, setInviting] = useState(section === "invite");
   const [won, result] = useState<Sector & {status:string; probability:string}>();
   const serverOffset = useRef(0);
   const [now, setNow] = useState(Date.now);
@@ -64,6 +68,21 @@ function App() {
       active.current = false;
     }
   }
+  async function buySpin() {
+    const open = tg?.openInvoice?.bind(tg);
+    if (!open) throw Error("Откройте оплату в Telegram.");
+    const {url} = await api<{url: string}>("paid-spin", "POST");
+    const status = await new Promise<string>((resolve) => open(url, resolve));
+    if (status === "failed") throw Error("Платёж не прошёл.");
+    if (status === "paid" || status === "pending") {
+      for (let i = 0; i < 4; i++) {
+        await new Promise((resolve) => window.setTimeout(resolve, 700));
+        const profile = await api<Profile>("me");
+        if (profile.balance > (u?.balance ?? 0)) return;
+      }
+      say("Прокрут появится после подтверждения оплаты Telegram.");
+    }
+  }
   async function roll() {
     const key = sessionStorage.getItem("pending-spin") ?? crypto.randomUUID();
     sessionStorage.setItem("pending-spin", key);
@@ -93,7 +112,7 @@ function App() {
   if (adminPage) {
     return <main><section className="admin-page">
       <h1>Администрирование</h1>
-      {u.admin ? <><Admin/><Traffic/><Controls/></> : <p>Раздел доступен администраторам.</p>}
+      {u.admin ? <><GiftCatalog sectors={u.wheel.sectors} onAdded={refresh}/><Admin/><Traffic/><Controls sectors={u.wheel.sectors}/></> : <p>Раздел доступен администраторам.</p>}
       <a href="/">Вернуться к колесу</a>
     </section></main>;
   }
@@ -103,14 +122,22 @@ function App() {
     : 0;
   return (
     <main className="roulette-page">
-      <header><span className="bear-brand">Bear</span></header>
+      <header><span className="bear-brand">Rose Spin</span></header>
       <div className="ui-content">
         <GiftRoom u={u} sectors={sectors} angle={angle} busy={busy || !!won} reduced={!!reduced}
           spinning={busy && !!sessionStorage.getItem("pending-spin")} left={left}
           roll={() => { void act(roll); }}
+          buy={() => { void act(buySpin); }}
           claim={() => { void act(async () => { await api("daily", "POST"); }); }}/>
+        <PayoutPrivacy isPrivate={u.private} onChange={(isPrivate) => set(current => current && {...current, private: isPrivate})}/>
       </div>
       {note && <aside role="status">{note}</aside>}
+      {inviting && <WheelSheet label="Приглашение в Rose Spin" close={() => setInviting(false)}>
+        <h2>Пригласи друга в Rose Spin</h2>
+        <p>Подтверждено друзей: {u.friends}. В ожидании: {u.friends_pending}.</p>
+        <p>За каждые {u.referral_target} подтверждённых приглашений +{u.referral_reward} к балансу.</p>
+        <InviteFriend reference={u.ref}/>
+      </WheelSheet>}
       {won && (
         <WheelSheet label="Результат вращения" close={() => result(undefined)}>
           <div className="showpiece"><Artwork prize={won} animated={!reduced}/></div>
