@@ -22,7 +22,7 @@ from .chat_data import register_chat_data
 from .chat_mail import register_chat_mail
 from .game import credit
 from .paid_spins import register_paid_spin_handlers
-from .rose_media import ROSE_BANNER, ROSE_EMOJI_KEY, load_chat_emoji
+from .rose_media import BUTTON_EMOJI, MATCHES, ROSE_BANNER, ROSE_EMOJI_KEY, load_chat_emoji
 from .referral_attribution import record_start, referral_progress
 
 bot = Bot(os.environ["BOT_TOKEN"])
@@ -36,9 +36,13 @@ def keyboard(buttons):
     )
 
 
-async def chat_emoji_id(icon):
-    override = await cache.get(ROSE_EMOJI_KEY) if icon == "🌹" else None
+async def chat_emoji_id(icon, *, button=False):
+    key = f"rose:button-emoji:{icon}" if button else ROSE_EMOJI_KEY if icon == "🌹" else None
+    override = await cache.get(key) if key else None
     emoji_id = override or await cache.get(f"rose:pack-emoji:{icon}")
+    if not emoji_id and button and icon in BUTTON_EMOJI.values():
+        fallback = "🎁" if icon in {"🤝", "🏆"} else "🌹"
+        emoji_id = await cache.get(f"rose:pack-emoji:{fallback}")
     if isinstance(emoji_id, str) and emoji_id.isascii() and emoji_id.isdigit():
         return emoji_id
     return None
@@ -53,8 +57,8 @@ async def rose_message(message, body, markup, *, banner=None, icon="🌹", forma
         for group in markup.inline_keyboard:
             for button in group:
                 prefix, _, label = button.text.partition(" ")
-                if prefix in {"✅", "🎁", "✨", "🌹"} and label:
-                    emoji_id = await chat_emoji_id(prefix)
+                if prefix in MATCHES and label:
+                    emoji_id = await chat_emoji_id(prefix, button=True)
                     if emoji_id:
                         button.icon_custom_emoji_id = emoji_id
                         button.text = label
@@ -148,7 +152,20 @@ async def rose_emoji(message):
         (entry.custom_emoji_id for entry in message.entities or [] if entry.type == "custom_emoji"),
         None,
     )
-    if emoji:
+    args = message.text.split()
+    slot = args[1].lower() if len(args) > 1 else ""
+    if slot in BUTTON_EMOJI:
+        icon = BUTTON_EMOJI[slot]
+        key = f"rose:button-emoji:{icon}"
+        if emoji:
+            await cache.set(key, emoji)
+        elif len(args) == 3 and args[2].lower() == "auto":
+            await cache.delete(key)
+        else:
+            await message.answer(f"Отправь /roseemoji {slot} и премиум-эмодзи или добавь auto для сброса.")
+            return
+        await home(message, message.from_user.id)
+    elif emoji:
         await cache.set(ROSE_EMOJI_KEY, emoji)
         await rose_message(message, "Так будет выглядеть значок в сообщениях Rose Spin.", None)
     elif message.text.split(maxsplit=1)[-1] == "off":
@@ -159,7 +176,14 @@ async def rose_emoji(message):
         sent = await rose_message(message, "Образец значка в личном чате Rose Spin.", None)
         confirmed = any(e.type == "custom_emoji" for e in sent.entities or [])
         status = "Telegram подтвердил премиум-эмодзи." if confirmed else "Telegram вернул обычный эмодзи."
-        await message.answer(status + " Чтобы выбрать свой значок, отправь /roseemoji и эмодзи рядом.")
+        await message.answer(status + "\n\n"
+            "Добавь премиум-эмодзи после команды для нужной кнопки:\n"
+            "/roseemoji wheel — открыть колесо\n"
+            "/roseemoji invite — пригласить друга\n"
+            "/roseemoji sponsor — бонусы спонсоров\n"
+            "/roseemoji results — лента результатов\n"
+            "/roseemoji check — проверка подписки\n\n"
+            "Команда /roseemoji с эмодзи без названия кнопки меняет значок в тексте.")
 
 
 async def challenge(m, uid, accessible=False):

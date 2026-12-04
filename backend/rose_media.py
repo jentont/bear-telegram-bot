@@ -10,7 +10,17 @@ ROSE_INVITE_BANNER = ASSETS / "rose-invite.jpg"
 ROSE_EMOJI_KEY = "rose:chat-emoji"
 
 PACKS = ("gifts_emoji_by_gifts_changes_bot", "VerifiEmoji_by_fStikBot", "TgDuckX", "s_logo_by_solikgiftbot")
+BUTTON_EMOJI = {
+    "wheel": "🎡",
+    "invite": "🤝",
+    "sponsor": "🎁",
+    "results": "🏆",
+    "check": "✅",
+}
 MATCHES = {
+    "🎡": ("🎡", "🎰", "🎯", "✨"),
+    "🤝": ("🤝", "💌", "👥", "🎁"),
+    "🏆": ("🏆", "🥇", "⭐"),
     "🌹": ("🌹", "🥀", "🌷"),
     "🎁": ("🎁",),
     "✨": ("✨", "⭐", "🌟"),
