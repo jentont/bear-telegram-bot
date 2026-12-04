@@ -6,14 +6,14 @@ import {tg, type Profile, type Sector} from "./api"
 import {PrizeDial,Artwork} from "./PrizeDial"
 import {odds,prizeKey} from "./giftArt"
 
-export function GiftRoom({u,sectors,angle,busy,reduced,spinning,left,roll,claim,buy}:{u:Profile;sectors:Sector[];angle:number;busy:boolean;reduced:boolean;spinning:boolean;left:number;roll:()=>void;claim:()=>void;buy:()=>void}){
- const canSpin = !busy && (u.balance > 0 || !!sessionStorage.getItem("pending-spin"))
+export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,roll,claim,buy}:{u:Profile;sectors:Sector[];angle:number;busy:boolean;reduced:boolean;spinning:boolean;recovering:boolean;left:number;roll:()=>void;claim:()=>void;buy:()=>void}){
+ const canSpin = !busy && (u.balance > 0 || recovering)
  const [pick,select]=useState<number|null>(null)
  const days=Array.from({length:21},(_,i)=>i+1)
  const [info,showInfo]=useState<"chance"|"friends"|"balance"|null>(null)
  const total=sectors.reduce((sum,s)=>sum+s.weight,0)
  const giftWeight=sectors.reduce((sum,s)=>sum+((s.kind==="gift"||s.kind==="demo")?s.weight:0),0)
- const chance=(total ? (100*giftWeight/total).toLocaleString("ru-RU",{maximumFractionDigits:3}) : "0")+"%"
+ const chance=(total ? (100*giftWeight/total).toLocaleString("ru-RU",{maximumFractionDigits:6}) : "0")+"%"
  const [day,choose]=useState<number|null>(null)
  const gifts=[...new Map(sectors.filter(s=>s.kind!=="empty").map(s=>[prizeKey(s),s])).values()]
  const bearIndex=gifts.findIndex(prize=>prize.art==="standard_bear")
@@ -43,7 +43,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,left,roll,claim,
  <div className="daily-line"><Clock3 size={14}/>{u.balance ? <>Доступно прокрутов <strong>{u.balance}</strong></> : left ? <>До бесплатного прокрута <strong>{clock}</strong></> : <button disabled={busy} onClick={claim}>Забрать ежедневную попытку <span>+1</span></button>}</div>
  <div className="action-line">
   {canSpin || spinning
-   ? <button className="free-spin" disabled={!canSpin} onClick={roll}><RotateCw size={17}/>{spinning?"Вращается…":"Крутить!"}</button>
+   ? <button className="free-spin" disabled={!canSpin} onClick={roll}><RotateCw size={17}/>{spinning?"Вращается…":recovering?"Проверить прокрут":"Крутить!"}</button>
    : u.paid_spin_price && tg?.openInvoice
      ? <button className="paid-spin" disabled={busy} onClick={buy}>Прокрут за {u.paid_spin_price} <Star size={16} fill="#ffbf4a" color="#ffbf4a"/></button>
      : null}

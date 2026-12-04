@@ -136,7 +136,7 @@ async def publish():
             inline_keyboard=[
                 [
                     InlineKeyboardButton(
-                        text="🎰 Крутить колесо",
+                        text="🌹 Крутить колесо", style="primary",
                         url=f"https://t.me/{username}?start=livewins",
                     )
                 ]

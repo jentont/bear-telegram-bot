@@ -21,7 +21,9 @@ async def reward(c, inviter, settings):
 
 
 async def qualify(c, uid, inviter, settings):
-    await one(c, "SELECT id FROM users WHERE id=:u FOR UPDATE", u=inviter)
+    account = await one(c, "SELECT active,blocked FROM users WHERE id=:u FOR UPDATE", u=inviter)
+    if not account or not account["active"] or account["blocked"] or uid == inviter:
+        return
     recent = await one(
         c,
         "SELECT count(*) AS n FROM referrals WHERE inviter=:u AND created>now()-interval '10 minutes'",
@@ -78,7 +80,9 @@ async def review(user_id: int, approve: bool, uid=Depends(auth)):
         )
         if not r:
             raise HTTPException(409, "Реферал уже рассмотрен")
-        await one(c, "SELECT id FROM users WHERE id=:u FOR UPDATE", u=r["inviter"])
+        inviter = await one(c, "SELECT active,blocked FROM users WHERE id=:u FOR UPDATE", u=r["inviter"])
+        if approve and (not inviter or not inviter["active"] or inviter["blocked"]):
+            raise HTTPException(409, "Пригласивший участник неактивен или заблокирован")
         await one(
             c,
             "UPDATE referrals SET status=:s WHERE uid=:u RETURNING uid",

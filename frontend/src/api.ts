@@ -28,6 +28,10 @@ export async function download(fmt: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) { super(message); }
+}
+
 export async function api<T>(
   path: string,
   method = "GET",
@@ -35,16 +39,17 @@ export async function api<T>(
 ): Promise<T> {
   const response = await fetch("/api/" + path, {
     method,
+    signal: AbortSignal.timeout(15000),
     headers: {
       Authorization: "Bearer " + token,
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
   });
-  const data = await response.json();
+  const data = await response.json().catch(() => null);
   if (!response.ok)
-    throw Error(
-      typeof data.detail === "string"
+    throw new ApiError(response.status,
+      typeof data?.detail === "string"
         ? data.detail
         : "Проверьте данные и повторите запрос",
     );

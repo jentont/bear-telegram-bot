@@ -78,13 +78,28 @@ async def rose_banner():
     return FileResponse(ROSE_INVITE_BANNER, media_type="image/jpeg")
 
 
+@app.get("/api/rose-menu.jpg", include_in_schema=False)
+async def rose_menu_banner():
+    from .rose_media import ROSE_BANNER
+    return FileResponse(ROSE_BANNER, media_type="image/jpeg")
+
+
+@app.get("/api/rose-card/{name}.jpg", include_in_schema=False)
+async def rose_card(name: str):
+    from .win_logs_media import GIFT_ART, SPECIAL_ART, RESULTS
+
+    if name not in {"empty", "bonus", *GIFT_ART.values(), *SPECIAL_ART.values()}:
+        raise HTTPException(404, "Карточка не найдена")
+    return FileResponse(RESULTS / (name + ".jpg"), media_type="image/jpeg")
+
+
 def referral_url(uid):
     return f"https://t.me/{os.environ['BOT_USERNAME'].lstrip('@')}?start=ref_{uid}"
 
 
 @app.post("/api/invitation")
 async def invitation(uid=Depends(auth)):
-    banner = urljoin(os.environ["WEBAPP_URL"], "/api/rose-banner.jpg")
+    banner = urljoin(os.environ["WEBAPP_URL"], "/api/rose-banner.jpg?v=3")
     try:
         prepared = await bot.save_prepared_inline_message(
             user_id=uid,
@@ -237,7 +252,10 @@ async def play(key: UUID, version: int, uid=Depends(auth)):
         )
     if result["prize"]["kind"] != "empty":
         await cache.lpush("winlogs:wakeup", str(result["id"]))
-    return {**result, **cfg}
+    from .win_logs_media import result_asset
+
+    image = result_asset(result["prize"])
+    return {**result, **cfg, "card": f"/api/rose-card/{image.name}?v=3" if image else None}
 
 
 class Settings(BaseModel):

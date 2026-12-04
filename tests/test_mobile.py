@@ -73,6 +73,9 @@ def test_wheel_and_server_sector(viewport):
         assert page.get_by_role("button", name="Крутить!").is_visible()
         assert page.locator("nav").count() == 0
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        wheel = page.locator(".dial").bounding_box()
+        privacy = page.locator(".payout-privacy").bounding_box()
+        assert privacy["y"] > wheel["y"] + wheel["height"]
         targets = [7] if viewport[0] == 390 else range(len(sectors))
         for target in targets:
             prize = sectors[target]
@@ -103,7 +106,7 @@ def test_wheel_and_server_sector(viewport):
             if viewport[0] == 390:
                 page.wait_for_function("""() => document.querySelector("[data-wheel-rotor]").getAnimations().length > 0""")
             dialog = page.get_by_role("dialog")
-            heading = "Упс.." if prize["kind"] == "empty" else prize["title"]
+            heading = prize["title"]
             dialog.get_by_role("heading", name=heading, exact=True).wait_for()
             mid = float(page.locator(f'[data-sector="{target}"]').first.get_attribute("data-mid"))
             angle = page.locator("[data-wheel-rotor]").evaluate("""

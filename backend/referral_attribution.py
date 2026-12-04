@@ -30,6 +30,9 @@ async def record_start(c, uid, name, username, payload):
                source=CASE WHEN NOT users.active AND NOT users.blocked AND users.inviter IS NULL
                         AND excluded.inviter IS NOT NULL
                         AND (users.source IS NULL OR users.source='direct' OR left(users.source, 4)='ref_')
+                   THEN excluded.source
+                   WHEN NOT users.active AND NOT users.blocked AND left(excluded.source, 8)='sponsor_'
+                        AND (users.source IS NULL OR users.source='direct')
                    THEN excluded.source ELSE users.source END
            RETURNING *""",
         uid=uid,

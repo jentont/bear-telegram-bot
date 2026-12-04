@@ -14,6 +14,32 @@ def spins(amount):
     )
 
 
+async def show_offer(message, task, rose_message, keyboard):
+    reward = task["reward"]
+    buttons = [
+        {"text": "🎁 Подписаться на канал", "url": task["url"], "style": "primary"},
+        {"text": "✅ Проверить подписку", "callback_data": f"rose:claim:{task['id']}", "style": "success"},
+        {"text": "Бонусы спонсоров", "callback_data": "rose:sponsors"},
+        {"text": "На главную", "callback_data": "rose:home"},
+    ]
+    await rose_message(
+        message,
+        f"+{reward} {spins(reward)} за подписку\n\n"
+        f"Открой «{task['title']}», подпишись и нажми «Проверить подписку». "
+        "После проверки бонус появится на балансе.",
+        keyboard(buttons), banner=ROSE_SPONSOR_BANNER, icon="✨",
+    )
+
+
+
+async def send_sponsor_offer(message, uid, campaign, rose_message, keyboard):
+    tasks = await available(uid, task=campaign)
+    if not tasks:
+        return False
+    await show_offer(message, tasks[0], rose_message, keyboard)
+    return True
+
+
 def register_sponsor_handlers(dp, rose_message, keyboard):
     home = {"text": "На главную", "callback_data": "rose:home"}
     bonuses = {"text": "Бонусы спонсоров", "callback_data": "rose:sponsors"}
@@ -27,7 +53,7 @@ def register_sponsor_handlers(dp, rose_message, keyboard):
             )
             return
         if len(tasks) == 1 and not offset:
-            await show_offer(message, tasks[0])
+            await show_offer(message, tasks[0], rose_message, keyboard)
             return
         buttons = [
             {"text": f"{task['title']} · +{task['reward']}", "callback_data": f"rose:sponsor:{task['id']}"}
@@ -40,22 +66,6 @@ def register_sponsor_handlers(dp, rose_message, keyboard):
         await rose_message(
             message, "Бонусы за подписку\n\nВыбери канал и получи дополнительные прокрутки после проверки.",
             keyboard([*buttons, home]), banner=ROSE_SPONSOR_BANNER, icon="✨",
-        )
-
-    async def show_offer(message, task):
-        reward = task["reward"]
-        buttons = [
-            {"text": "Подписаться на канал", "url": task["url"]},
-            {"text": "Проверить подписку", "callback_data": f"rose:claim:{task['id']}"},
-            bonuses,
-            home,
-        ]
-        await rose_message(
-            message,
-            f"+{reward} {spins(reward)} за подписку\n\n"
-            f"Открой «{task['title']}», подпишись и нажми «Проверить подписку». "
-            "После проверки бонус появится на балансе.",
-            keyboard(buttons), banner=ROSE_SPONSOR_BANNER, icon="✨",
         )
 
     @dp.message(Command("bonus"))
@@ -75,7 +85,7 @@ def register_sponsor_handlers(dp, rose_message, keyboard):
             await query.answer("Задание больше не доступно", show_alert=True)
             return
         await query.answer()
-        await show_offer(query.message, tasks[0])
+        await show_offer(query.message, tasks[0], rose_message, keyboard)
 
     @dp.callback_query(F.message.chat.type == "private", F.data.regexp(r"^rose:claim:[1-9][0-9]{0,17}$"))
     async def sponsor_claim(query):

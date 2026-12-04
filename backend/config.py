@@ -10,6 +10,7 @@ class GameSettings(BaseModel):
     referral_target: int = Field(default=3, ge=1, le=100)
     referral_reward: int = Field(default=1, ge=1, le=100)
     referral_review_threshold: int = Field(default=60, ge=1, le=100000)
+    chat_copy: dict[str, str] = Field(default_factory=dict)
     milestones: dict[int, int] = Field(default_factory=dict)
     captcha_text: str = Field(
         default="Введите пять символов в течение трёх минут.",

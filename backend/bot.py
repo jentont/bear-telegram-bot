@@ -17,6 +17,9 @@ from aiogram.types import (
 )
 from PIL import Image, ImageDraw, ImageFont
 from .db import cache, engine, one, rows
+from .chat_admin import chat_copy, register_chat_admin
+from .chat_data import register_chat_data
+from .chat_mail import register_chat_mail
 from .game import credit
 from .paid_spins import register_paid_spin_handlers
 from .rose_media import ROSE_BANNER, ROSE_EMOJI_KEY, load_chat_emoji
@@ -33,26 +36,49 @@ def keyboard(buttons):
     )
 
 
-async def rose_message(message, body, markup, *, banner=None, icon="🌹", formatted=False):
-    emoji_id = await cache.get(ROSE_EMOJI_KEY) if icon == "🌹" else None
-    if emoji_id is None:
-        emoji_id = await cache.get(f"rose:pack-emoji:{icon}")
+async def chat_emoji_id(icon):
+    override = await cache.get(ROSE_EMOJI_KEY) if icon == "🌹" else None
+    emoji_id = override or await cache.get(f"rose:pack-emoji:{icon}")
+    if isinstance(emoji_id, str) and emoji_id.isascii() and emoji_id.isdigit():
+        return emoji_id
+    return None
 
-    async def send(text):
+
+async def rose_message(message, body, markup, *, banner=None, icon="🌹", formatted=False):
+    captions = await chat_emoji_id(icon)
+    plain_markup = markup
+    has_button_icons = False
+    if markup:
+        markup = markup.model_copy(deep=True)
+        for group in markup.inline_keyboard:
+            for button in group:
+                prefix, _, label = button.text.partition(" ")
+                if prefix in {"✅", "🎁", "✨", "🌹"} and label:
+                    emoji_id = await chat_emoji_id(prefix)
+                    if emoji_id:
+                        button.icon_custom_emoji_id = emoji_id
+                        button.text = label
+                        has_button_icons = True
+
+    async def send(text, reply_markup):
         if banner:
-            return await message.answer_photo(
-                FSInputFile(ROSE_BANNER if banner is True else banner),
-                caption=text, reply_markup=markup, parse_mode="HTML",
+            image = banner if isinstance(banner, BufferedInputFile) else FSInputFile(
+                ROSE_BANNER if banner is True else banner
             )
-        return await message.answer(text, reply_markup=markup, parse_mode="HTML")
+            return await message.answer_photo(
+                image, caption=text, reply_markup=reply_markup, parse_mode="HTML",
+            )
+        return await message.answer(text, reply_markup=reply_markup, parse_mode="HTML")
 
     content = body if formatted else escape(body)
-    if emoji_id and emoji_id.isascii() and emoji_id.isdigit():
+    if captions or has_button_icons:
+        prefix = f'<tg-emoji emoji-id="{captions}">{icon}</tg-emoji>' if captions else icon
         try:
-            return await send(f'<tg-emoji emoji-id="{emoji_id}">{icon}</tg-emoji> {content}')
-        except TelegramBadRequest:
-            pass
-    return await send(f"{icon} {content}")
+            return await send(f"{prefix} {content}", markup)
+        except TelegramBadRequest as exc:
+            if not any(term in exc.message.lower() for term in ("emoji", "premium", "entity")):
+                raise
+    return await send(f"{icon} {content}", plain_markup)
 
 
 def mini_app(section=None):
@@ -83,25 +109,28 @@ async def home(message, uid):
     total = sum(p["weight"] for p in sectors)
     chance = 100 * sum(p["weight"] for p in sectors if p["kind"] == "gift") / total if total else 0
     display = f"{chance:.4g}".replace(".", ",")
-    caption = (
-        "<b>Добро пожаловать в Rose Spin</b>\n\n"
+    intro = (
         "Открывай колесо, забирай ежедневные прокруты и приглашай друзей. "
         f"За каждые {settings.referral_target} подтверждённых приглашений "
-        f"начисляем +{settings.referral_reward} к балансу.\n\n"
+        f"начисляем +{settings.referral_reward} к балансу."
+    )
+    caption = (
+        "<b>Добро пожаловать в Rose Spin</b>\n\n"
+        + escape(await chat_copy("home", intro)) + "\n\n"
         f"<blockquote>Прокрутов на балансе: {profile['balance']}\n"
         f"Подтверждено друзей: {progress['friends']} · в ожидании: {progress['friends_pending']}\n"
         f"Шанс на подарок: {display}%\n"
         f"Серия дней: {profile['streak']}</blockquote>"
     )
     buttons = [
-        dict(text="Открыть колесо", web_app=mini_app(), style="primary"),
-        dict(text="Пригласить друга", web_app=mini_app("invite")),
+        dict(text="🎡 Открыть колесо", web_app=mini_app(), style="primary"),
+        dict(text="🤝 Пригласить друга", style="success", web_app=mini_app("invite")),
     ]
     if await available(uid):
-        buttons.append(dict(text="Бонусы от спонсоров", callback_data="rose:sponsors"))
+        buttons.append(dict(text="🎁 Бонусы от спонсоров", callback_data="rose:sponsors"))
     channel = logs["config"].get("channel", "")
     if channel.startswith("@"):
-        buttons.append(dict(text="Лента результатов", url="https://t.me/" + channel[1:]))
+        buttons.append(dict(text="🏆 Лента результатов", url="https://t.me/" + channel[1:]))
     await rose_message(message, caption, keyboard(buttons), banner=ROSE_BANNER, formatted=True)
 
 
@@ -126,10 +155,16 @@ async def rose_emoji(message):
         await cache.set(ROSE_EMOJI_KEY, "off")
         await message.answer("Установлена обычная роза 🌹.")
     else:
-        await message.answer("Отправь команду /roseemoji и вставь рядом розу из набора премиум-эмодзи.")
+        await refresh_chat_emoji(message.bot)
+        sent = await rose_message(message, "Образец значка в личном чате Rose Spin.", None)
+        confirmed = any(e.type == "custom_emoji" for e in sent.entities or [])
+        status = "Telegram подтвердил премиум-эмодзи." if confirmed else "Telegram вернул обычный эмодзи."
+        await message.answer(status + " Чтобы выбрать свой значок, отправь /roseemoji и эмодзи рядом.")
 
 
 async def challenge(m, uid, accessible=False):
+    if await cache.exists(f"cap-lock:{uid}"):
+        return await m.answer("Проверка временно закрыта. Попробуй через десять минут.")
     if not await cache.set(f"cap-rate:{uid}", 1, nx=True, ex=4):
         return
     if accessible:
@@ -141,40 +176,43 @@ async def challenge(m, uid, accessible=False):
         return
     code = "".join(secrets.choice("23456789ABCDEFGHJKMNPQRTUVWXY") for _ in range(5))
     await cache.setex(f"cap:{uid}", 180, code)
-    image = Image.new("RGB", (230, 82), "#19182f")
+    image = Image.new("RGB", (640, 502), "#30075b")
+    with Image.open(ROSE_BANNER) as header:
+        image.paste(header.resize((640, 360), Image.Resampling.LANCZOS))
     draw = ImageDraw.Draw(image)
-    font = ImageFont.load_default(size=40)
-    for i, ch in enumerate(code):
-        draw.text(
-            (15 + 42 * i, secrets.randbelow(15) + 8), ch, font=font, fill="#d6c8ff"
-        )
+    draw.rounded_rectangle((24, 370, 616, 483), radius=24, fill="#f3eaff")
     for _ in range(4):
-        draw.line(
-            [(secrets.randbelow(230), secrets.randbelow(82)) for _ in range(2)],
-            fill="#8578ab",
-        )
+        draw.line([(32 + secrets.randbelow(575), 380 + secrets.randbelow(91)) for _ in range(2)],
+                  fill="#c6a9dc", width=2)
+    font = ImageFont.load_default(size=66)
+    for i, char in enumerate(code):
+        draw.text((85 + 102*i + secrets.randbelow(10), 379 + secrets.randbelow(13)),
+                  char, font=font, fill="#37055d")
     stream = io.BytesIO()
     image.save(stream, "PNG")
     from .config import current
 
     async with engine.begin() as c:
         caption = (await current(c)).captcha_text
-    await m.answer_photo(
-        BufferedInputFile(stream.getvalue(), filename="check.png"),
-        caption=caption,
-        reply_markup=keyboard(
+    await rose_message(
+        m, caption, banner=BufferedInputFile(stream.getvalue(), filename="rose-check.png"), icon="✅",
+        markup=keyboard(
             [
-                dict(text="Другая картинка", callback_data="captcha"),
+                dict(text="🔄 Другой код", callback_data="captcha", style="primary"),
                 dict(text="Проверка для экранного диктора", callback_data="accessible"),
             ]
         ),
     )
 
 
-@dp.callback_query(F.data.in_({"captcha", "accessible"}))
+@dp.callback_query(F.message.chat.type == "private", F.data.in_({"captcha", "accessible"}))
 async def new_challenge(q):
     await q.answer()
-    await challenge(q.message, q.from_user.id, q.data == "accessible")
+    uid = q.from_user.id
+    async with engine.connect() as c:
+        pending = await one(c, "SELECT id FROM users WHERE id=:u AND NOT captcha AND NOT blocked", u=uid)
+    if pending:
+        await challenge(q.message, uid, q.data == "accessible")
 
 
 async def menu(m, uid):
@@ -184,12 +222,12 @@ async def menu(m, uid):
         )
     await rose_message(
         m,
-        "Чтобы открыть колесо, подпишись на каналы спонсоров и нажми «Готово»."
+        await chat_copy("gate", "Чтобы открыть колесо, подпишись на каналы спонсоров и нажми «Готово»."
         if channels
-        else "Всё готово. Нажми «Готово», чтобы открыть колесо.",
+        else "Всё готово. Нажми «Готово», чтобы открыть колесо."),
         keyboard(
             [dict(text=x["title"], url=x["url"]) for x in channels]
-            + [dict(text="✓ Готово", callback_data="verify")]
+            + [dict(text="✅ Готово", callback_data="verify", style="success")]
         ),
         banner=True,
     )
@@ -208,9 +246,19 @@ async def start(m):
     if not profile["captcha"]:
         await challenge(m, u.id)
     elif profile["active"]:
-        await home(m, u.id)
+        await start_destination(m, u.id, arg)
     else:
         await menu(m, u.id)
+
+
+async def start_destination(message, uid, payload):
+    from .rose_sponsors_bot import send_sponsor_offer
+
+    prefix, _, suffix = (payload or "").partition("_")
+    if prefix == "sponsor" and suffix.isascii() and suffix.isdecimal() and len(suffix) <= 18:
+        if await send_sponsor_offer(message, uid, int(suffix), rose_message, keyboard):
+            return
+    await home(message, uid)
 
 
 async def member(uid, chat):
@@ -222,7 +270,7 @@ async def member(uid, chat):
     )
 
 
-@dp.callback_query(F.data == "verify")
+@dp.callback_query(F.message.chat.type == "private", F.data == "verify")
 async def verify(q):
     uid = q.from_user.id
     await q.answer()
@@ -257,36 +305,7 @@ async def verify(q):
                 from .referrals import qualify
 
                 await qualify(c, uid, u["inviter"], settings)
-    await home(q.message, uid)
-
-
-@dp.message(Command("admin"))
-async def admin_menu(message):
-    from .roles import role_of
-    from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl
-
-    async with engine.begin() as connection:
-        role = await role_of(connection, message.from_user.id)
-        stats = None
-        if role in ("Owner", "Administrator"):
-            stats = await one(
-                connection,
-                """SELECT (SELECT count(*) FROM users WHERE active AND NOT blocked) AS players,
-                          (SELECT count(*) FROM campaigns WHERE enabled AND NOT mandatory) AS channels,
-                          (SELECT count(*) FROM spins WHERE status='pending') AS pending""",
-            )
-    if stats is None:
-        await message.answer("Раздел доступен администраторам.")
-        return
-    url = urlsplit(os.environ["WEBAPP_URL"])
-    query = dict(parse_qsl(url.query))
-    query["section"] = "admin"
-    admin_url = urlunsplit(url._replace(query=urlencode(query)))
-    await message.answer(
-        f"Администрирование Rose Spin\nАктивные участники: {stats['players']}\n"
-        f"Активные каналы: {stats['channels']}\nПризов в очереди: {stats['pending']}",
-        reply_markup=keyboard([{"text": "Настройки и отчёты", "web_app": WebAppInfo(url=admin_url)}]),
-    )
+    await start_destination(q.message, uid, u["source"] if not u["active"] else "")
 
 
 @dp.message(Command("theme"))
@@ -345,11 +364,14 @@ async def paid(m):
 
 @dp.message(Command("paysupport"))
 async def support(m):
-    await m.answer(os.environ["SUPPORT_CONTACT"])
+    await m.answer(await chat_copy("support", os.environ["SUPPORT_CONTACT"]))
 
 
 from .rose_sponsors_bot import register_sponsor_handlers
 
+register_chat_admin(dp)
+register_chat_data(dp)
+register_chat_mail(dp)
 register_sponsor_handlers(dp, rose_message, keyboard)
 
 
@@ -363,10 +385,12 @@ async def answer(m):
         m.text.strip().upper().encode(), expected.encode()
     ):
         async with engine.begin() as c:
-            await rows(
-                c, "UPDATE users SET captcha=true WHERE id=:i RETURNING id", i=uid
+            verified = await one(
+                c, "UPDATE users SET captcha=true WHERE id=:i AND NOT blocked AND NOT captcha RETURNING id", i=uid
             )
-        await menu(m, uid)
+        if verified:
+            await cache.delete(f"cap-errors:{uid}")
+            await menu(m, uid)
     elif expected:
         attempts = await cache.incr(f"cap-errors:{uid}")
         if attempts == 1:

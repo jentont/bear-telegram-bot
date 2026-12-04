@@ -3,7 +3,7 @@ from pathlib import Path
 
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import BufferedInputFile
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ASSETS = Path(__file__).with_name("assets")
 GIFT_ART = {
@@ -21,18 +21,13 @@ GIFT_ART = {
 }
 
 
-def local_art(prize):
-    asset = GIFT_ART.get(str(prize.get("gift")))
-    if asset:
-        filename = "standard_" + asset + ".webp"
-        for folder in (
-            ASSETS / "payout-gifts",
-            ASSETS.parents[1] / "frontend" / "src" / "assets" / "gifts",
-        ):
-            path = folder / filename
-            if path.is_file():
-                return path
-    return None
+RESULTS = ASSETS / "results"
+SPECIAL_ART = {
+    "RoseSignedBear": "signed-bear",
+    "RoseNft": "nft",
+    "RosePremium3": "premium",
+    "RoseMystery": "mystery",
+}
 
 
 async def telegram_art(bot, prize):
@@ -58,49 +53,43 @@ async def telegram_art(bot, prize):
     return None
 
 
-def outcome_card(kind, source=None):
-    card = Image.new("RGB", (640, 360), "#180d20")
-    draw = ImageDraw.Draw(card)
-    accents = {
-        "gift": ("#d56f9f", "#682447"),
-        "bonus": ("#f0ba72", "#603550"),
-        "empty": ("#b58abc", "#463052"),
-    }
-    accent, line = accents.get(kind, accents["gift"])
-    for radius in (108, 126, 145):
-        draw.ellipse((320-radius, 180-radius, 320+radius, 180+radius), outline=line, width=2)
-    for x, y, radius in [(124, 101, 3), (448, 85, 4), (483, 251, 3), (203, 259, 4)]:
-        draw.line((x-radius, y, x+radius, y), fill=accent, width=2)
-        draw.line((x, y-radius, x, y+radius), fill=accent, width=2)
-
+def card(source=None):
+    with Image.open(RESULTS / "template.jpg") as background:
+        result = background.convert("RGB")
+    draw = ImageDraw.Draw(result)
+    draw.text((40, 160), "ПОДАРОК", fill="#ffffff", font=ImageFont.load_default(size=48))
     if source is not None:
-        with Image.open(source) as original:
-            art = ImageOps.contain(original.convert("RGBA"), (186, 186), Image.Resampling.LANCZOS)
-        card.paste(art, ((640-art.width)//2, (360-art.height)//2), art)
-    elif kind == "empty":
-        draw.ellipse((285, 145, 355, 215), outline=accent, width=6)
-        draw.line((304, 180, 336, 180), fill=accent, width=6)
-    elif kind == "bonus":
-        draw.rounded_rectangle((273, 147, 367, 213), 12, outline=accent, width=6)
-        draw.line((306, 180, 334, 180), fill=accent, width=6)
-        draw.line((320, 166, 320, 194), fill=accent, width=6)
+        with Image.open(source) as image:
+            art = ImageOps.contain(image.convert("RGBA"), (215, 215))
+            result.paste(art, (478 - art.width // 2, 180 - art.height // 2), art)
     else:
-        draw.rectangle((281, 161, 359, 215), outline=accent, width=6)
-        draw.line((320, 141, 320, 215), fill=accent, width=6)
-        draw.rounded_rectangle((274, 145, 366, 169), 5, outline=accent, width=6)
-
+        draw.text((454, 117), "✦", fill="#f3cfff", font=ImageFont.load_default(size=95))
     output = BytesIO()
-    card.save(output, "JPEG", quality=88, optimize=True)
-    return BufferedInputFile(output.getvalue(), filename=f"rose-{kind}.jpg")
+    result.save(output, "JPEG", quality=90, optimize=True)
+    return BufferedInputFile(output.getvalue(), filename="rose-result.jpg")
+
+
+def result_asset(prize):
+    kind = prize["kind"]
+    if kind == "gift":
+        asset = str(prize.get("gift"))
+        filename = SPECIAL_ART.get(asset) or GIFT_ART.get(asset)
+    else:
+        filename = kind if kind in {"empty", "bonus"} else None
+    if filename:
+        path = RESULTS / (filename + ".jpg")
+        if path.is_file():
+            return path
+    return None
 
 
 async def publication_image(bot, prize):
-    kind = prize["kind"]
-    if kind == "gift":
-        source = await telegram_art(bot, prize)
-        if source is not None:
-            try:
-                return outcome_card(kind, source)
-            except OSError:
-                pass
-    return outcome_card(kind, local_art(prize) if kind == "gift" else None)
+    if path := result_asset(prize):
+        return BufferedInputFile.from_file(path)
+    source = await telegram_art(bot, prize) if prize["kind"] == "gift" else None
+    if source:
+        try:
+            return card(source)
+        except OSError:
+            pass
+    return card()

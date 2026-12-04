@@ -30,6 +30,7 @@ async def credit(c, uid, amount, reason):
 
 
 async def spin(c, uid, key, expected_version=None):
+    await one(c, "SELECT pg_advisory_xact_lock(hashtextextended(:k,0)) AS lock", k=str(key))
     user = await one(
         c,
         "SELECT * FROM users WHERE id=:u AND active AND NOT blocked FOR UPDATE",
@@ -37,11 +38,14 @@ async def spin(c, uid, key, expected_version=None):
     )
     if not user:
         raise HTTPException(403, "Пройдите проверку в боте")
-    previous = await one(c, "SELECT * FROM spins WHERE id=:k AND uid=:u", k=key, u=uid)
+    previous = await one(c, "SELECT * FROM spins WHERE id=:k", k=key)
     if previous:
+        if previous["uid"] != uid:
+            raise HTTPException(409, "Создайте новый запрос на прокрут.")
         return previous
     if user["balance"] < 1:
         raise HTTPException(409, "Попытки закончились")
+    limits = await one(c, "SELECT * FROM budget WHERE id=1 FOR UPDATE")
     cfg = await one(c, "SELECT * FROM wheel_config_versions ORDER BY id DESC LIMIT 1")
     if expected_version is not None and cfg["id"] != expected_version:
         raise HTTPException(
@@ -50,7 +54,6 @@ async def spin(c, uid, key, expected_version=None):
     sectors = cfg["sectors"]
     gifts = [p for p in sectors if p["kind"] == "gift"]
     if gifts:
-        limits = await one(c, "SELECT * FROM budget WHERE id=1 FOR UPDATE")
         costs = await one(
             c,
             """SELECT COALESCE(sum((prize->>'price')::int) FILTER(WHERE created>=date_trunc('day',now())),0) AS daily,
