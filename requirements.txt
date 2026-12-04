@@ -1,5 +1,6 @@
 aiogram>=3.21,<4
-fastapi>=0.116,<1
+# Keep the tested release until the OpenTelemetry logger API is compatible on Bothost.
+fastapi==0.139.2
 sqlalchemy>=2.0,<2.1
 asyncpg>=0.30,<1
 redis>=5,<7
