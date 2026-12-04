@@ -34,3 +34,41 @@
 .roulette-page .dial.draggable { touch-action: none; user-select: none; cursor: grab; }
 .roulette-page .dial.dragging { cursor: grabbing; }
 .roulette-page .ink-pointer { pointer-events: none; }
+main.roulette-page:has(.gift-room) {
+  background: radial-gradient(ellipse at 50% 20%, #321047, #1d1029 55%, #160d24);
+}
+main.roulette-page .room-title { text-align: center; }
+main.roulette-page .room-title h1 { margin: 0; }
+main.roulette-page .room-title p { margin: 5px 0 0; }
+.roulette-page .ink-pointer {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.roulette-page .line-heading,
+.roulette-page .day-list,
+.roulette-page .daily-line,
+.roulette-page .action-line button {
+  display: flex;
+  align-items: center;
+}
+.roulette-page .line-heading { justify-content: space-between; }
+.roulette-page .day-list { flex-wrap: nowrap; }
+.roulette-page .day-list button { display: flex; align-items: center; gap: 4px; }
+.roulette-page .daily-line,
+.roulette-page .action-line button { justify-content: center; gap: 7px; }
+.roulette-page .daily-line svg,
+.roulette-page .action-line svg { flex: 0 0 auto; }
+.bears-sheet .result-art .result-banner {
+  width: min(100%, 385px);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+main.roulette-page .dial-stage { position: relative; }
+.roulette-page .dial { display: block; }
+.roulette-page .ink-pointer { right: -3%; width: 13%; }
+.roulette-page .gift-card { color: #f0dbff; }
+.roulette-page .rare-mystery { color: #e8adff; text-shadow: 0 0 10px #c464ff; }
+.roulette-page text.rare-mystery { fill: #6a2499; }
