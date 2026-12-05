@@ -140,6 +140,7 @@ async def me(uid=Depends(auth)):
         from .config import current
 
         settings = await current(c)
+        u["daily_rewards"] = settings.daily
         u["referral_target"] = settings.referral_target
         u["referral_reward"] = settings.referral_reward
         u.update(await referral_progress(c, uid))

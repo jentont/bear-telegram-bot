@@ -89,6 +89,7 @@ export type Profile = {
   balance: number;
   paid_spin_price: number | null;
   streak: number;
+  daily_rewards?: number[];
   next_bonus: string | null;
   server_time: string;
   claimed: string | null;

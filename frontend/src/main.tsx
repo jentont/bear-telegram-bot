@@ -6,12 +6,14 @@ import { Artwork } from "./PrizeDial";
 import { InviteFriend, WheelSheet } from "./WheelSheet";
 import { PayoutPrivacy } from "./PayoutPrivacy";
 import { ApiError, api, login, tg, type Profile, type Sector } from "./api";
-import { odds, wheelFaces } from "./giftArt";
+import { giftArt, odds, wheelFaces } from "./giftArt";
+import telegramRose from "./assets/gifts/standard_rose.webp";
 import "./style.css";
 import "./bears-wheel.css";
 
 import "./rose.css";
 import "./tidy.css";
+import "./rose-studio.css";
 
 const section = new URLSearchParams(location.search).get("section");
 const adminPage = location.pathname === "/admin" || section === "admin";
@@ -19,6 +21,19 @@ const message = (error: unknown) => error instanceof Error ? error.message : Str
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 type Outcome = { sector: number; sectors: Sector[]; prize: Sector; status: string; card?: string };
 type PendingSpin = { key: string; version: number };
+
+function RoseMasthead() {
+  return <header className="rose-masthead">
+    <div className="rose-hero-art" aria-hidden="true">
+      <span className="rose-orbit rose-orbit-back"/>
+      <img src={telegramRose} alt=""/>
+      <span className="rose-orbit rose-orbit-front"/>
+      <span className="rose-glint rose-glint-left">✦</span>
+      <span className="rose-glint rose-glint-right">✦</span>
+    </div>
+    <div className="rose-wordmark">ROSE SPIN</div>
+  </header>;
+}
 
 function pendingKey(profile: Profile) {
   return "rose-spin:pending:" + profile.ref;
@@ -140,7 +155,7 @@ function App() {
 
   if (!profile) {
     return <main className="rose-entry">
-      <img className="brand-banner" src="/api/rose-menu.jpg?version=3" alt="Rose Spin"/>
+      <RoseMasthead/>
       <p role="status">{notice || "Открываем колесо…"}</p>
       {notice && <button onClick={boot}>Попробовать ещё раз</button>}
     </main>;
@@ -155,12 +170,15 @@ function App() {
   const left = profile.next_bonus
     ? Math.max(0, Math.ceil((Date.parse(profile.next_bonus) - now - serverOffset.current) / 1000))
     : 0;
+  const streakExpired = !!profile.next_bonus &&
+    now + serverOffset.current >= Date.parse(profile.next_bonus) + 86_400_000;
   const prize = outcome?.prize;
   return <main className="roulette-page">
-    <header className="rose-masthead"><img className="brand-banner" src="/api/rose-menu.jpg?version=3" alt="Rose Spin"/></header>
+    <RoseMasthead/>
     <div className="ui-content">
       <GiftRoom u={profile} sectors={sectors} angle={angle} busy={busy || !!outcome} reduced={!!reduced}
-        spinning={spinning} recovering={!!pending} left={left} roll={() => void act(roll)} buy={() => void act(buy)}
+        spinning={spinning} recovering={!!pending} left={left} streakExpired={streakExpired}
+        roll={() => void act(roll)} buy={() => void act(buy)}
         claim={() => void act(async () => { await api("daily", "POST"); })}/>
       {notice && <p className="wheel-notice" role="status">{notice}</p>}
       <PayoutPrivacy isPrivate={profile.private} onChange={value => setProfile(current => current && {...current, private: value})}/>
@@ -171,7 +189,11 @@ function App() {
       <InviteFriend reference={profile.ref}/>
     </WheelSheet>}
     {outcome && prize && <WheelSheet label="Результат прокрута" close={() => setOutcome(undefined)}>
-      <div className={"showpiece result-art result-" + prize.kind}>{outcome.card && prize.delivery !== "premium" && prize.gift !== "RosePremium3" ? <img className="result-banner" src={outcome.card} alt="" /> : <Artwork prize={prize} animated={!reduced}/>}</div>
+      <div className={"showpiece result-art result-" + prize.kind}>
+        {prize.kind === "gift" && outcome.card && !giftArt(prize) && prize.art !== "rose_mystery"
+          ? <img className="result-banner" src={outcome.card} alt=""/>
+          : <Artwork prize={prize} animated={!reduced}/>}
+      </div>
       <h2>{prize.title}</h2>
       <small>Шанс выпадения {odds(prize, outcome.sectors)}</small>
       {prize.kind === "gift" && <p>{outcome.status === "delivered" ? "Подарок отправлен в Telegram." : "Выигрыш сохранён. Статус выдачи появится в боте."}</p>}

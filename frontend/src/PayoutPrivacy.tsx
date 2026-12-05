@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Shield } from "lucide-react";
 import { api } from "./api";
+import { WheelSheet } from "./WheelSheet";
 
 export function PayoutPrivacy({ isPrivate, onChange }: {
   isPrivate: boolean;
@@ -7,6 +9,7 @@ export function PayoutPrivacy({ isPrivate, onChange }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [open, setOpen] = useState(false);
 
   async function toggle(enabled: boolean) {
     setBusy(true);
@@ -21,13 +24,19 @@ export function PayoutPrivacy({ isPrivate, onChange }: {
     }
   }
 
-  return <details className="payout-privacy">
-    <summary>Имя в канале результатов</summary>
-    <label>
-      <input type="checkbox" checked={!isPrivate} disabled={busy}
-        onChange={(event) => void toggle(event.target.checked)}/>
-      Показывать мой @username или имя в будущих публикациях
-    </label>
-    {error && <p role="status">{error}</p>}
-  </details>;
+  return <footer className="privacy-footer">
+    <button className="privacy-trigger" onClick={() => setOpen(true)}>
+      <Shield size={14} aria-hidden="true"/> Приватность
+    </button>
+    {open && <WheelSheet label="Приватность результатов" close={() => setOpen(false)}>
+      <h2>Приватность</h2>
+      <p>По умолчанию результаты публикуются анонимно.</p>
+      <label className="privacy-option">
+        <input type="checkbox" checked={!isPrivate} disabled={busy}
+          onChange={(event) => void toggle(event.target.checked)}/>
+        Показывать моё имя в будущих публикациях
+      </label>
+      {error && <p role="status">{error}</p>}
+    </WheelSheet>}
+  </footer>;
 }

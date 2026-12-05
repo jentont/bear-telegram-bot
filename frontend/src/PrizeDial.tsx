@@ -50,7 +50,7 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
     if (released && Math.abs(current.distance) >= 18) onSpin?.()
   }
 
-  const accents: Record<number, string> = {4: "rose", 10: "ice", 16: "blue", 22: "violet"}
+  const accents: Record<number, string> = {4: "rose", 10: "ice", 16: "blue", 22: "ruby"}
   const faces = wheelFaces(sectors)
   const isWide = faces.length <= 16
 
@@ -68,30 +68,30 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
       viewBox="0 0 320 320" role="img" aria-label="Колесо подарков">
       <defs>
         <linearGradient id={id+"-pearl"} x1="5%" y1="77%" x2="94%" y2="15%">
-          <stop stopColor="#b3bcfb"/><stop offset=".27" stopColor="#e4ddff"/>
-          <stop offset=".53" stopColor="#e4c4fb"/><stop offset=".78" stopColor="#ecc7f5"/>
-          <stop offset="1" stopColor="#f8d6fa"/>
+          <stop stopColor="#61646b"/><stop offset=".27" stopColor="#e6e9ee"/>
+          <stop offset=".53" stopColor="#8d9199"/><stop offset=".78" stopColor="#a8acb3"/>
+          <stop offset="1" stopColor="#f5f6f7"/>
         </linearGradient>
         <radialGradient id={id+"-bevel"}>
-          <stop offset=".815" stopColor="#6352ac" stopOpacity=".56"/>
-          <stop offset=".875" stopColor="#d9c9f1" stopOpacity=".18"/>
-          <stop offset=".932" stopColor="#fff0ff" stopOpacity=".7"/>
-          <stop offset=".981" stopColor="#fff4ff" stopOpacity=".21"/>
-          <stop offset="1" stopColor="#b090e9" stopOpacity=".32"/>
+          <stop offset=".815" stopColor="#101013" stopOpacity=".56"/>
+          <stop offset=".875" stopColor="#8b8b92" stopOpacity=".18"/>
+          <stop offset=".932" stopColor="#ffffff" stopOpacity=".7"/>
+          <stop offset=".981" stopColor="#fffffe" stopOpacity=".21"/>
+          <stop offset="1" stopColor="#595a60" stopOpacity=".32"/>
         </radialGradient>
-        <radialGradient id={id+"-ivory"}>
-          <stop stopColor="#f1edf8"/><stop offset=".64" stopColor="#f4efe8"/><stop offset="1" stopColor="#dfd7cd"/>
+        <radialGradient id={id+"-steel"}>
+          <stop stopColor="#52535b"/><stop offset=".64" stopColor="#37383e"/><stop offset="1" stopColor="#232329"/>
         </radialGradient>
-        <radialGradient id={id+"-lavender"}>
-          <stop stopColor="#f1edf9"/><stop offset=".65" stopColor="#dfd8eb"/><stop offset="1" stopColor="#d3c9e4"/>
+        <radialGradient id={id+"-graphite"}>
+          <stop stopColor="#34343a"/><stop offset=".65" stopColor="#25252a"/><stop offset="1" stopColor="#1c1c20"/>
         </radialGradient>
         <radialGradient id={id+"-shadow"}>
-          <stop offset=".74" stopColor="#70609d" stopOpacity="0"/>
-          <stop offset="1" stopColor="#77668e" stopOpacity=".21"/>
+          <stop offset=".74" stopColor="#111114" stopOpacity="0"/>
+          <stop offset="1" stopColor="#08080a" stopOpacity=".21"/>
         </radialGradient>
         <radialGradient id={id+"-hub"} cx="36%" cy="24%" r="82%">
-          <stop stopColor="#d6a4ff"/><stop offset=".53" stopColor="#aa75ed"/>
-          <stop offset="1" stopColor="#8260d3"/>
+          <stop stopColor="#b44b58"/><stop offset=".53" stopColor="#571920"/>
+          <stop offset="1" stopColor="#1e1013"/>
         </radialGradient>
         <linearGradient id={id+"-shine"} x2="35%" y2="100%">
           <stop stopColor="#ffffff" stopOpacity=".94"/>
@@ -99,23 +99,23 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
           <stop offset="1" stopColor="#ffffff" stopOpacity="0"/>
         </linearGradient>
         <linearGradient id={id+"-rose"} x1="40%" y1="98%" x2="90%" y2="20%">
-          <stop stopColor="#9752fa"/><stop offset=".6" stopColor="#e469d2"/><stop offset="1" stopColor="#f7aa97"/>
+          <stop stopColor="#2e1117"/><stop offset=".6" stopColor="#751e2c"/><stop offset="1" stopColor="#b83c4e"/>
         </linearGradient>
         <linearGradient id={id+"-ice"} x1="70%" y1="25%" x2="80%" y2="100%">
-          <stop stopColor="#a593ed"/><stop offset=".66" stopColor="#c4dff7"/><stop offset="1" stopColor="#d8efef"/>
+          <stop stopColor="#56444a"/><stop offset=".66" stopColor="#483338"/><stop offset="1" stopColor="#34282c"/>
         </linearGradient>
         <linearGradient id={id+"-blue"} x1="80%" y1="20%" x2="0%" y2="95%">
-          <stop stopColor="#6c6af2"/><stop offset=".56" stopColor="#299af8"/><stop offset="1" stopColor="#63d9df"/>
+          <stop stopColor="#331e27"/><stop offset=".56" stopColor="#58333e"/><stop offset="1" stopColor="#825462"/>
         </linearGradient>
-        <linearGradient id={id+"-violet"} x1="95%" y1="90%" x2="8%" y2="15%">
-          <stop stopColor="#9277f4"/><stop offset=".68" stopColor="#c18aed"/><stop offset="1" stopColor="#dbc0f1"/>
+        <linearGradient id={id+"-ruby"} x1="95%" y1="90%" x2="8%" y2="15%">
+          <stop stopColor="#401923"/><stop offset=".68" stopColor="#702333"/><stop offset="1" stopColor="#97374b"/>
         </linearGradient>
       </defs>
-      <circle cx="160" cy="160" r="156" fill={paint("pearl")} stroke="#e3c7f5" strokeWidth=".8"/>
+      <circle cx="160" cy="160" r="156" fill={paint("pearl")} stroke="#b8bdc7" strokeWidth=".8"/>
       <circle cx="160" cy="160" r="155.5" fill={paint("bevel")}/>
       <path className="wheel-rim-shine" d="M15 148A146 146 0 0 1 282 79" fill="none" stroke={paint("shine")} strokeWidth="4" strokeLinecap="round"/>
-      <circle className="rim-motion" cx="160" cy="160" r="149" fill="none" stroke="#fff4ff" strokeWidth="3" strokeDasharray="105 831" strokeLinecap="round"/>
-      <circle cx="160" cy="160" r="134.5" fill="#dfd6eb" stroke="#f8ebff" strokeWidth="1.4"/>
+      <circle className="rim-motion" cx="160" cy="160" r="149" fill="none" stroke="#fffffe" strokeWidth="3" strokeDasharray="105 831" strokeLinecap="round"/>
+      <circle cx="160" cy="160" r="134.5" fill="#25252a" stroke="#9d9fa7" strokeWidth="1.4"/>
       <g data-wheel-rotor="" style={{transformOrigin:"160px 160px", transform:`rotate(${angle + (reduced ? 0 : drag ?? 0)}deg)`, transition: reduced || drag !== null ? "none" : spinning ? "transform 3.65s cubic-bezier(.46,.02,.12,1)" : "transform .28s ease-out"}}>
         {faces.map(({sector,slot,start,end,mid}) => {
           const prize = sectors[sector]
@@ -128,31 +128,31 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
           return <g key={slot} data-sector={sector} data-mid={mid}>
             <title>{prize.title}</title>
             <path d={`M160 160 L${point(start,133)} A133 133 0 ${end-start>180?1:0} 1 ${point(end,133)} Z`}
-              stroke="#bcafd0" strokeOpacity=".56" strokeWidth=".75" fill={paint(accent ?? (empty || isWide && slot%2 ? "lavender" : "ivory"))}/>
+              stroke="#85858c" strokeOpacity=".56" strokeWidth=".75" fill={paint(accent ?? (empty || isWide && slot%2 ? "graphite" : "steel"))}/>
             <g transform={`translate(${x} ${y}) rotate(${rotation})`}>
               {empty ? <text className="wheel-empty" textAnchor="middle" dominantBaseline="central">Пусто!</text>
                 : prize.art === "rose_mystery" ? <text className="rare-mystery" textAnchor="middle" dominantBaseline="central" fontSize={size}>?</text>
                 : accent && !image && !prize.emoji ? <text className={`wheel-accent wheel-accent-${accent}`} textAnchor="middle" dominantBaseline="central">{prize.title}</text>
                 : image ? <image href={image} x={-size/2} y={-size/2} width={size} height={size}/>
                 : prize.emoji ? <text textAnchor="middle" dominantBaseline="central" fontSize={size * .8}>{prize.emoji}</text>
-                : <svg x={-size/2} y={-size/2} width={size} height={size} viewBox="0 0 28 28" fill="none" stroke="#8b60c8"><Ticket x="2" y="2" /></svg>}
+                : <svg x={-size/2} y={-size/2} width={size} height={size} viewBox="0 0 28 28" fill="none" stroke="#fff0f2"><Ticket x="2" y="2" /></svg>}
             </g>
           </g>
         })}
       </g>
       <circle cx="160" cy="160" r="133" fill={paint("shadow")}/>
       <g className="wheel-hub">
-        <circle cx="160" cy="160" r="23.6" fill="#7355a0" opacity=".24"/>
-        <circle cx="160" cy="160" r="23" fill={paint("pearl")} stroke="#ffedff" strokeWidth="1.2"/>
-        <circle cx="160" cy="160" r="18.7" fill={paint("hub")} stroke="#e3cbfb" strokeWidth="1"/>
+        <circle cx="160" cy="160" r="23.6" fill="#301719" opacity=".24"/>
+        <circle cx="160" cy="160" r="23" fill={paint("pearl")} stroke="#dedfe2" strokeWidth="1.2"/>
+        <circle cx="160" cy="160" r="18.7" fill={paint("hub")} stroke="#a76d76" strokeWidth="1"/>
         <image href={roseBadge} x="147" y="146" width="26" height="28"/>
       </g>
     </svg>
     <svg className="ink-pointer" viewBox="0 0 54 29" aria-hidden="true">
-      <path d="M3 14.5 35 3q16-4 17 11.5Q51 30 35 26Z" fill={paint("pearl")} stroke="#f9eaff" strokeWidth="1.3"/>
-      <path d="M4 14.5 33 12l-4 11Z" fill="#c9b3f6"/>
-      <circle cx="39" cy="14.5" r="10" fill={paint("hub")} stroke="#eed9fb" strokeWidth="1.3"/>
-      <circle cx="39" cy="14.5" r="3.3" fill="#fff2ff"/>
+      <path d="M3 14.5 35 3q16-4 17 11.5Q51 30 35 26Z" fill={paint("pearl")} stroke="#f1e8eb" strokeWidth="1.3"/>
+      <path d="M4 14.5 33 12l-4 11Z" fill="#8b8992"/>
+      <circle cx="39" cy="14.5" r="10" fill={paint("hub")} stroke="#da9ca8" strokeWidth="1.3"/>
+      <circle cx="39" cy="14.5" r="3.3" fill="#fff1f4"/>
     </svg>
   </div>
 }

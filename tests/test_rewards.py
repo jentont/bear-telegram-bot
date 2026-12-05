@@ -44,7 +44,7 @@ def test_budget_version_refunds_and_moderation(monkeypatch):
         async with engine.begin() as c:
             await one(
                 c,
-                "UPDATE users SET last_claim=now()-interval '25 hours',claimed=current_date-1,streak=2 WHERE id=:u RETURNING id",
+                "UPDATE users SET last_claim=now()-interval '25 hours',claimed=current_date-1,streak=6 WHERE id=:u RETURNING id",
                 u=uid,
             )
             # Move the first test claim to yesterday as well.
@@ -57,7 +57,10 @@ def test_budget_version_refunds_and_moderation(monkeypatch):
         async with engine.begin() as c:
             assert (await one(c, "SELECT streak FROM users WHERE id=:u", u=uid))[
                 "streak"
-            ] == 3
+            ] == 7
+            assert (await one(c, "SELECT delta FROM ledger WHERE uid=:u AND reason LIKE 'daily:%'", u=uid))[
+                "delta"
+            ] == 2
             await one(
                 c,
                 "UPDATE users SET last_claim=now()-interval '49 hours',claimed=current_date-2 WHERE id=:u RETURNING id",

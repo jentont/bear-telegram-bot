@@ -4,9 +4,12 @@ from .main import app, admin, audit
 from .db import engine, one
 
 
+DEFAULT_DAILY_REWARDS = [1] * 6 + [2] + [1] * 6 + [3] + [1] * 6 + [5]
+
+
 class GameSettings(BaseModel):
     welcome: int = Field(default=1, ge=0, le=100)
-    daily: list[int] = Field(default=[1], min_length=1, max_length=366)
+    daily: list[int] = Field(default_factory=DEFAULT_DAILY_REWARDS.copy, min_length=1, max_length=366)
     referral_target: int = Field(default=3, ge=1, le=100)
     referral_reward: int = Field(default=1, ge=1, le=100)
     referral_review_threshold: int = Field(default=60, ge=1, le=100000)
