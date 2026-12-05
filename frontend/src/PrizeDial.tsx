@@ -1,3 +1,4 @@
+import roseBadge from "./assets/gifts/standard_rose.webp"
 import { useId, useRef, useState, type PointerEvent } from "react"
 import { Gift, Star, Ticket } from "lucide-react"
 import { giftArt, wheelFaces } from "./giftArt"
@@ -144,14 +145,14 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
         <circle cx="160" cy="160" r="23.6" fill="#7355a0" opacity=".24"/>
         <circle cx="160" cy="160" r="23" fill={paint("pearl")} stroke="#ffedff" strokeWidth="1.2"/>
         <circle cx="160" cy="160" r="18.7" fill={paint("hub")} stroke="#e3cbfb" strokeWidth="1"/>
-        <path d="M160 150.4q.8 0 1.2 1l2.2 4.4 4.9.7q1.9.3.6 1.7l-3.6 3.5.9 4.9q.3 1.9-1.4 1l-4.8-2.5-4.8 2.5q-1.7.9-1.4-1l.9-4.9-3.6-3.5q-1.3-1.4.6-1.7l4.9-.7 2.2-4.4q.4-1 1.2-1z" fill="white"/>
+        <image href={roseBadge} x="147" y="146" width="26" height="28"/>
       </g>
     </svg>
     <svg className="ink-pointer" viewBox="0 0 54 29" aria-hidden="true">
       <path d="M3 14.5 35 3q16-4 17 11.5Q51 30 35 26Z" fill={paint("pearl")} stroke="#f9eaff" strokeWidth="1.3"/>
       <path d="M4 14.5 33 12l-4 11Z" fill="#c9b3f6"/>
       <circle cx="39" cy="14.5" r="10" fill={paint("hub")} stroke="#eed9fb" strokeWidth="1.3"/>
-      <path d="m39 8.4 1.8 3.7 4.1.6-3 2.8.7 4.1-3.6-1.9-3.7 1.9.7-4.1-3-2.8 4.2-.6Z" fill="white"/>
+      <circle cx="39" cy="14.5" r="3.3" fill="#fff2ff"/>
     </svg>
   </div>
 }

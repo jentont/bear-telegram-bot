@@ -1,4 +1,4 @@
-import bear from "./assets/bear-mascot.png"
+import premium from "./assets/telegram-premium.svg"
 import duck from "./assets/duck-still.webp"
 import type {Sector} from "./api"
 const catalog=[{"art": "standard_cup", "gift": "5168043875654172773"}, {"art": "standard_rose", "gift": "5168103777563050263"}, {"art": "standard_cake", "gift": "5170144170496491616"}, {"art": "standard_heart", "gift": "5170145012310081615"}, {"art": "standard_bear", "gift": "5170233102089322756"}, {"art": "standard_box", "gift": "5170250947678437525"}, {"art": "standard_bouquet", "gift": "5170314324215857265"}, {"art": "standard_diamond", "gift": "5170521118301225164"}, {"art": "standard_rocket", "gift": "5170564780938756245"}, {"art": "standard_ring", "gift": "5170690322832818290"}, {"art": "standard_champagne", "gift": "6028601630662853006"}]
@@ -6,14 +6,14 @@ const images=import.meta.glob<string>("./assets/gifts/*.webp",{eager:true,import
 const animations=import.meta.glob<string>("./assets/animations/*.webp",{eager:true,import:"default"})
 
 export function giftArt(prize: Sector, animated = false) {
+  if (prize.delivery === "premium" || prize.gift === "RosePremium3") return premium
   const key = prize.art ?? catalog.find(item => item.gift === prize.gift)?.art
-  if (animated) {
+  if (animated && key !== "standard_bear") {
     const name = prize.kind === "empty" ? "duck" : key?.replace(/^standard_/, "")
     const animation = animations["./assets/animations/" + name + ".webp"]
     if (animation) return animation
   }
   if (prize.kind === "empty") return duck
-  if (key === "standard_bear") return bear
   return images["./assets/gifts/" + key + ".webp"]
 }
 

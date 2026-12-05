@@ -38,6 +38,7 @@ export function GiftStrip({children}: {children: ReactNode}) {
   }
 
   return <div className="gift-strip" tabIndex={0} aria-label="Галерея подарков" onPointerDown={start} onPointerMove={move}
+    onDragStart={event=>event.preventDefault()}
     onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
     onPointerLeave={event=>{if (!gesture.current?.moved) end(event)}}
     onClickCapture={event=>{if (suppressClick.current && event.detail) {event.preventDefault();event.stopPropagation()}}}>

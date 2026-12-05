@@ -72,3 +72,28 @@ main.roulette-page .dial-stage { position: relative; }
 .roulette-page .gift-card { color: #f0dbff; }
 .roulette-page .rare-mystery { color: #e8adff; text-shadow: 0 0 10px #c464ff; }
 .roulette-page text.rare-mystery { fill: #6a2499; }
+
+main.roulette-page .gift-strip {
+  display: flex;
+  flex-flow: row nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+  gap: 7px;
+  cursor: grab;
+  scrollbar-width: thin;
+  scrollbar-color: #78549a #28232e;
+}
+main.roulette-page .gift-strip.strip-dragging,
+main.roulette-page .gift-strip.strip-dragging .gift-card { cursor: grabbing; }
+main.roulette-page .gift-strip .gift-card {
+  flex: 0 0 54px;
+  display: grid;
+  place-items: center;
+  height: 54px;
+  background: #291a3a;
+  border: 1px solid #5b3e73;
+  user-select: none;
+}
+main.roulette-page .gift-strip .gift-card img { width: 40px; height: 40px; object-fit: contain; }

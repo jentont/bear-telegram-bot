@@ -170,7 +170,7 @@ function App() {
       <InviteFriend reference={profile.ref}/>
     </WheelSheet>}
     {outcome && prize && <WheelSheet label="Результат прокрута" close={() => setOutcome(undefined)}>
-      <div className={"showpiece result-art result-" + prize.kind}>{outcome.card ? <img className="result-banner" src={outcome.card} alt="" /> : <Artwork prize={prize} animated={!reduced}/>}</div>
+      <div className={"showpiece result-art result-" + prize.kind}>{outcome.card && prize.delivery !== "premium" && prize.gift !== "RosePremium3" ? <img className="result-banner" src={outcome.card} alt="" /> : <Artwork prize={prize} animated={!reduced}/>}</div>
       <h2>{prize.title}</h2>
       <small>Шанс выпадения {odds(prize, outcome.sectors)}</small>
       {prize.kind === "gift" && <p>{outcome.status === "delivered" ? "Подарок отправлен в Telegram." : "Выигрыш сохранён. Статус выдачи появится в боте."}</p>}
