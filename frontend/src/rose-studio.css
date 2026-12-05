@@ -98,7 +98,6 @@ main.roulette-page .dial-stage::after { background: radial-gradient(ellipse, #b7
 .roulette-page .wheel-sparkles { fill: #bdb8c7; }
 .roulette-page .wheel-sparkles .bright { fill: #f8f2f3; }
 .roulette-page .wheel-empty { fill: #c1bdc5; }
-.roulette-page text.rare-mystery { fill: #fff1f3; }
 main.roulette-page .wheel-tools button {
   min-height: 32px;
   background: #222126;
@@ -265,7 +264,6 @@ main.roulette-page .action-line .daily-claim {
   max-height: 100%;
 }
 .roulette-page .bears-sheet .showpiece > svg { width: 42px; height: 42px; }
-.roulette-page .rare-mystery { color: #ffc8d2; text-shadow: 0 0 11px #d75470; }
 .roulette-page .wheel-notice { color: #ffb6c1; }
 .rose-entry { background: #111014; }
 .rose-entry .rose-link { color: #ffc8d2; }

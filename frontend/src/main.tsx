@@ -190,7 +190,7 @@ function App() {
     </WheelSheet>}
     {outcome && prize && <WheelSheet label="Результат прокрута" close={() => setOutcome(undefined)}>
       <div className={"showpiece result-art result-" + prize.kind}>
-        {prize.kind === "gift" && outcome.card && !giftArt(prize) && prize.art !== "rose_mystery"
+        {prize.kind === "gift" && outcome.card && !giftArt(prize)
           ? <img className="result-banner" src={outcome.card} alt=""/>
           : <Artwork prize={prize} animated={!reduced}/>}
       </div>

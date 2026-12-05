@@ -7,7 +7,9 @@ const animations=import.meta.glob<string>("./assets/animations/*.webp",{eager:tr
 
 export function giftArt(prize: Sector, animated = false) {
   if (prize.delivery === "premium" || prize.gift === "RosePremium3") return premium
-  const key = prize.art ?? catalog.find(item => item.gift === prize.gift)?.art
+  if (prize.kind === "bonus") return images["./assets/gifts/rose_retry.webp"]
+  const mystery = prize.art === "rose_mystery" || prize.gift === "RoseMystery"
+  const key = mystery ? "standard_box" : prize.art ?? catalog.find(item => item.gift === prize.gift)?.art
   if (animated && key !== "standard_bear") {
     const name = prize.kind === "empty" ? "duck" : key?.replace(/^standard_/, "")
     const animation = animations["./assets/animations/" + name + ".webp"]

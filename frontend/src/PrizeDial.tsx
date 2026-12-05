@@ -5,9 +5,8 @@ import { giftArt, wheelFaces } from "./giftArt"
 import type { Sector } from "./api"
 
 export function Artwork({prize, animated = false}: {prize: Sector; animated?: boolean}) {
-  if (prize.art === "rose_mystery") return <span className="rare-mystery" aria-hidden="true">?</span>;
   const image = giftArt(prize, animated)
-  return image ? <img alt={prize.title} src={image}/> : prize.kind === "bonus" ? <Ticket/> : prize.kind === "empty" ? <Star/> : prize.emoji ? <span aria-hidden="true">{prize.emoji}</span> : <Gift/>
+  return image ? <img alt={prize.title} src={image}/> : prize.kind === "empty" ? <Star/> : prize.emoji ? <span aria-hidden="true">{prize.emoji}</span> : <Gift/>
 }
 
 function point(degrees: number, radius: number) {
@@ -131,7 +130,6 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
               stroke="#85858c" strokeOpacity=".56" strokeWidth=".75" fill={paint(accent ?? (empty || isWide && slot%2 ? "graphite" : "steel"))}/>
             <g transform={`translate(${x} ${y}) rotate(${rotation})`}>
               {empty ? <text className="wheel-empty" textAnchor="middle" dominantBaseline="central">Пусто!</text>
-                : prize.art === "rose_mystery" ? <text className="rare-mystery" textAnchor="middle" dominantBaseline="central" fontSize={size}>?</text>
                 : accent && !image && !prize.emoji ? <text className={`wheel-accent wheel-accent-${accent}`} textAnchor="middle" dominantBaseline="central">{prize.title}</text>
                 : image ? <image href={image} x={-size/2} y={-size/2} width={size} height={size}/>
                 : prize.emoji ? <text textAnchor="middle" dominantBaseline="central" fontSize={size * .8}>{prize.emoji}</text>
