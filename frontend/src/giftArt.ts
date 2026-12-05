@@ -63,3 +63,13 @@ export function odds(prize: Sector, sectors: Sector[]) {
   const weight = sectors.reduce((sum, sector) => sum + (prizeKey(sector) === key ? sector.weight : 0), 0)
   return (100 * weight / total).toLocaleString("ru", {maximumSignificantDigits: 5}) + "%"
 }
+
+export const showcaseGifts: Sector[] = [
+  {kind: "gift", gift: "5168103777563050263", title: "Роза", weight: 0},
+  {kind: "gift", gift: "5170233102089322756", title: "Мишка", weight: 0},
+  {kind: "gift", gift: "5168043875654172773", title: "Кубок", weight: 0},
+  {kind: "gift", gift: "RoseSignedBear", title: "Мишка с росписью от @nudick", art: "standard_bear", weight: 0},
+  {kind: "gift", gift: "RoseNft", title: "NFT-лот", art: "diamond_ring", weight: 0},
+  {kind: "gift", gift: "RosePremium3", title: "Telegram Premium", weight: 0},
+  {kind: "gift", gift: "RoseMystery", title: "Таинственный приз", art: "rose_mystery", weight: 0},
+]

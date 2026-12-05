@@ -1,0 +1,72 @@
+/* Layout tidy-up only: colours and style stay as before. */
+main.roulette-page:has(.gift-room) { padding-inline: 16px; }
+.rose-masthead { padding: 10px 16px 0; }
+main.roulette-page .reference-wheel { max-width: 398px; gap: 0; }
+
+/* Title */
+main.roulette-page .room-title { margin: 14px 0 4px; }
+main.roulette-page .room-title p { margin-top: 6px; line-height: 1.3; }
+
+/* Balance / chance / invite: one tidy row above the wheel instead of floating in corners */
+.roulette-page .dial-field { padding: 10px 0 6px; }
+.reference-wheel .wheel-tools {
+  position: static; inset: auto; width: 100%; margin: 0 0 10px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+}
+.reference-wheel .wheel-tools > div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.reference-wheel .wheel-tools button {
+  min-height: 30px; padding: 5px 12px; line-height: 1; white-space: nowrap;
+}
+.roulette-page .wheel-tools button::after { content: none; }
+.reference-wheel .wheel-tools .wheel-balance { order: -1; }
+
+/* Wheel: a bit of air so the pointer and sparkles are not clipped */
+main.roulette-page .dial-stage { width: min(88%, 44dvh, 360px); margin-inline: auto; }
+.roulette-page .ink-pointer { right: -6%; width: 15%; }
+
+/* Streak: one tidy scrolling row with a soft edge, never a hard cut-off */
+.roulette-page .streak-line { margin: 10px 0 4px; }
+.roulette-page .line-heading { margin-bottom: 6px; }
+.roulette-page .line-heading h2, .roulette-page .line-heading small { margin: 0; line-height: 1.2; }
+main .reference-wheel .day-list {
+  margin-top: 0; scroll-behavior: smooth; scroll-snap-type: x proximity;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+}
+main .reference-wheel .day-list button { min-height: 30px; scroll-snap-align: center; font-size: 13px; }
+
+/* Prize strip */
+.roulette-page .prize-gallery { margin-top: 0; }
+main.roulette-page .gift-strip {
+  gap: 6px; padding: 8px 10px; border-radius: 16px; min-height: 64px; scroll-snap-type: x proximity;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 8px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 8px, #000 calc(100% - 18px), transparent 100%);
+}
+main.roulette-page .gift-strip .gift-card { flex: 0 0 56px; height: 56px; border-radius: 12px; scroll-snap-align: start; }
+main.roulette-page .gift-strip .gift-card img { width: 40px; height: 40px; }
+.roulette-page .line-heading + .prize-gallery { margin-top: 0; }
+
+/* Balance line + action buttons share one rhythm */
+main .reference-wheel .daily-line { min-height: 28px; margin: 10px 0 8px; font-size: 13px; }
+main.roulette-page .action-line { gap: 10px; }
+main .reference-wheel .action-line button.free-spin,
+main.roulette-page .reference-wheel .action-line button.paid-spin:disabled,
+main.roulette-page .action-line .bears-primary { min-height: 48px; height: 48px; border-radius: 24px; font-size: 15px; }
+
+/* Payout privacy block aligned with the column */
+.roulette-page .payout-privacy {
+  width: 100%; max-width: 398px; margin: 12px auto 8px; border-radius: 16px; padding: 12px 14px;
+  font-size: 14px; line-height: 1.35;
+}
+.roulette-page .payout-privacy summary { cursor: pointer; }
+.roulette-page .payout-privacy label { align-items: flex-start; font-size: 13px; }
+.wheel-notice { margin: 8px auto; font-size: 13px; }
+.wheel-trial { margin: 8px 0 0; }
+
+main.roulette-page .gift-strip { scroll-padding-inline: 10px; }
+main.roulette-page .gift-strip.strip-dragging { scroll-snap-type: none; }
+@media (prefers-reduced-motion: reduce) {
+  main .reference-wheel .day-list { scroll-behavior: auto; }
+}
+
+.gift-unavailable > * { opacity: .58; }

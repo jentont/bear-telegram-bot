@@ -11,6 +11,7 @@ import "./style.css";
 import "./bears-wheel.css";
 
 import "./rose.css";
+import "./tidy.css";
 
 const section = new URLSearchParams(location.search).get("section");
 const adminPage = location.pathname === "/admin" || section === "admin";
