@@ -1,4 +1,3 @@
-import roseBadge from "./assets/gifts/standard_rose.webp"
 import { useId, useRef, useState, type PointerEvent } from "react"
 import { Gift, Star, Ticket } from "lucide-react"
 import { giftArt, wheelFaces } from "./giftArt"
@@ -49,7 +48,6 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
     if (released && Math.abs(current.distance) >= 18) onSpin?.()
   }
 
-  const accents: Record<number, string> = {4: "rose", 10: "ice", 16: "blue", 22: "ruby"}
   const faces = wheelFaces(sectors)
   const isWide = faces.length <= 16
 
@@ -67,9 +65,9 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
       viewBox="0 0 320 320" role="img" aria-label="Колесо подарков">
       <defs>
         <linearGradient id={id+"-pearl"} x1="5%" y1="77%" x2="94%" y2="15%">
-          <stop stopColor="#61646b"/><stop offset=".27" stopColor="#e6e9ee"/>
-          <stop offset=".53" stopColor="#8d9199"/><stop offset=".78" stopColor="#a8acb3"/>
-          <stop offset="1" stopColor="#f5f6f7"/>
+          <stop stopColor="#b1b8ff"/><stop offset=".27" stopColor="#e3e1ff"/>
+          <stop offset=".53" stopColor="#d9c9f8"/><stop offset=".78" stopColor="#edc0f1"/>
+          <stop offset="1" stopColor="#fbe0ff"/>
         </linearGradient>
         <radialGradient id={id+"-bevel"}>
           <stop offset=".815" stopColor="#101013" stopOpacity=".56"/>
@@ -79,18 +77,18 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
           <stop offset="1" stopColor="#595a60" stopOpacity=".32"/>
         </radialGradient>
         <radialGradient id={id+"-steel"}>
-          <stop stopColor="#52535b"/><stop offset=".64" stopColor="#37383e"/><stop offset="1" stopColor="#232329"/>
+          <stop stopColor="#fff8ed"/><stop offset=".65" stopColor="#f4f1e7"/><stop offset="1" stopColor="#ddd9da"/>
         </radialGradient>
         <radialGradient id={id+"-graphite"}>
-          <stop stopColor="#34343a"/><stop offset=".65" stopColor="#25252a"/><stop offset="1" stopColor="#1c1c20"/>
+          <stop stopColor="#f7f4fd"/><stop offset=".65" stopColor="#e7e1f1"/><stop offset="1" stopColor="#d4cadf"/>
         </radialGradient>
         <radialGradient id={id+"-shadow"}>
           <stop offset=".74" stopColor="#111114" stopOpacity="0"/>
-          <stop offset="1" stopColor="#08080a" stopOpacity=".21"/>
+          <stop offset="1" stopColor="#5a4f64" stopOpacity=".13"/>
         </radialGradient>
         <radialGradient id={id+"-hub"} cx="36%" cy="24%" r="82%">
-          <stop stopColor="#b44b58"/><stop offset=".53" stopColor="#571920"/>
-          <stop offset="1" stopColor="#1e1013"/>
+          <stop stopColor="#e6c6ff"/><stop offset=".53" stopColor="#a779ec"/>
+          <stop offset="1" stopColor="#7149ca"/>
         </radialGradient>
         <linearGradient id={id+"-shine"} x2="35%" y2="100%">
           <stop stopColor="#ffffff" stopOpacity=".94"/>
@@ -98,16 +96,13 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
           <stop offset="1" stopColor="#ffffff" stopOpacity="0"/>
         </linearGradient>
         <linearGradient id={id+"-rose"} x1="40%" y1="98%" x2="90%" y2="20%">
-          <stop stopColor="#2e1117"/><stop offset=".6" stopColor="#751e2c"/><stop offset="1" stopColor="#b83c4e"/>
+          <stop stopColor="#8c52e6"/><stop offset=".6" stopColor="#d452d8"/><stop offset="1" stopColor="#fca4a7"/>
         </linearGradient>
         <linearGradient id={id+"-ice"} x1="70%" y1="25%" x2="80%" y2="100%">
-          <stop stopColor="#56444a"/><stop offset=".66" stopColor="#483338"/><stop offset="1" stopColor="#34282c"/>
+          <stop stopColor="#9076e6"/><stop offset=".66" stopColor="#bba7f2"/><stop offset="1" stopColor="#e3c2f7"/>
         </linearGradient>
         <linearGradient id={id+"-blue"} x1="80%" y1="20%" x2="0%" y2="95%">
-          <stop stopColor="#331e27"/><stop offset=".56" stopColor="#58333e"/><stop offset="1" stopColor="#825462"/>
-        </linearGradient>
-        <linearGradient id={id+"-ruby"} x1="95%" y1="90%" x2="8%" y2="15%">
-          <stop stopColor="#401923"/><stop offset=".68" stopColor="#702333"/><stop offset="1" stopColor="#97374b"/>
+          <stop stopColor="#7c75f5"/><stop offset=".56" stopColor="#9b93ff"/><stop offset="1" stopColor="#b7e9f4"/>
         </linearGradient>
       </defs>
       <circle cx="160" cy="160" r="156" fill={paint("pearl")} stroke="#b8bdc7" strokeWidth=".8"/>
@@ -120,7 +115,10 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
           const prize = sectors[sector]
           const empty = prize.kind === "empty"
           const image = giftArt(prize)
-          const accent = !isWide && !empty ? accents[slot] : undefined
+          const label = prize.art === "rose_crazy" ? "✦ Crazy Wheel"
+            : prize.gift === "RosePremium3" || prize.delivery === "premium" ? "★ Premium"
+            : prize.gift === "RoseNft" ? "NFT" : null
+          const accent = prize.art === "rose_crazy" ? "rose" : label === "NFT" ? "blue" : label ? "ice" : undefined
           const size = Math.min(isWide ? 43 : 28, 178 * Math.sin(Math.min(180,end-start)*Math.PI/360))
           const [x,y] = point(mid,106)
           const rotation = mid > 180 ? mid + 90 : mid - 90
@@ -130,10 +128,10 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
               stroke="#85858c" strokeOpacity=".56" strokeWidth=".75" fill={paint(accent ?? (empty || isWide && slot%2 ? "graphite" : "steel"))}/>
             <g transform={`translate(${x} ${y}) rotate(${rotation})`}>
               {empty ? <text className="wheel-empty" textAnchor="middle" dominantBaseline="central">Пусто!</text>
-                : accent && !image && !prize.emoji ? <text className={`wheel-accent wheel-accent-${accent}`} textAnchor="middle" dominantBaseline="central">{prize.title}</text>
+                : label ? <text className={`wheel-accent wheel-accent-${accent}`} textAnchor="middle" dominantBaseline="central">{label}</text>
                 : image ? <image href={image} x={-size/2} y={-size/2} width={size} height={size}/>
                 : prize.emoji ? <text textAnchor="middle" dominantBaseline="central" fontSize={size * .8}>{prize.emoji}</text>
-                : <svg x={-size/2} y={-size/2} width={size} height={size} viewBox="0 0 28 28" fill="none" stroke="#fff0f2"><Ticket x="2" y="2" /></svg>}
+                : <svg x={-size/2} y={-size/2} width={size} height={size} viewBox="0 0 28 28" fill="none" stroke="#fbe0ff"><Ticket x="2" y="2" /></svg>}
             </g>
           </g>
         })}
@@ -143,14 +141,14 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
         <circle cx="160" cy="160" r="23.6" fill="#301719" opacity=".24"/>
         <circle cx="160" cy="160" r="23" fill={paint("pearl")} stroke="#dedfe2" strokeWidth="1.2"/>
         <circle cx="160" cy="160" r="18.7" fill={paint("hub")} stroke="#a76d76" strokeWidth="1"/>
-        <image href={roseBadge} x="147" y="146" width="26" height="28"/>
+        <Star x="149" y="149" width="22" height="22" color="#fff" fill="#fff"/>
       </g>
     </svg>
     <svg className="ink-pointer" viewBox="0 0 54 29" aria-hidden="true">
       <path d="M3 14.5 35 3q16-4 17 11.5Q51 30 35 26Z" fill={paint("pearl")} stroke="#f1e8eb" strokeWidth="1.3"/>
       <path d="M4 14.5 33 12l-4 11Z" fill="#8b8992"/>
       <circle cx="39" cy="14.5" r="10" fill={paint("hub")} stroke="#da9ca8" strokeWidth="1.3"/>
-      <circle cx="39" cy="14.5" r="3.3" fill="#fff1f4"/>
+      <Star x="34" y="9.5" width="10" height="10" color="#fff" fill="#fff"/>
     </svg>
   </div>
 }

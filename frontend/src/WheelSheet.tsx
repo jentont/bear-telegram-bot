@@ -1,7 +1,9 @@
 import {useEffect, useRef, type ReactNode} from "react";
 import {api, tg} from "./api";
 
-export function WheelSheet({label, close, children}: {label: string; close: () => void; children: ReactNode}) {
+export function WheelSheet({label, close, children, className = ""}: {
+  label: string; close: () => void; children: ReactNode; className?: string;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current;
@@ -9,7 +11,7 @@ export function WheelSheet({label, close, children}: {label: string; close: () =
     return () => { node?.close(); };
   }, []);
   return (
-    <dialog ref={dialog} className="bears-sheet" aria-label={label}
+    <dialog ref={dialog} className={`bears-sheet ${className}`} aria-label={label}
       onCancel={close}
       onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <div className="bears-sheet-content">

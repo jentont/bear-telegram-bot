@@ -20,10 +20,16 @@ async def deliver():
     async with engine.begin() as c:
         s = await one(
             c,
-            "SELECT * FROM spins WHERE status='pending' ORDER BY created LIMIT 1 FOR UPDATE SKIP LOCKED",
+            """SELECT * FROM spins WHERE status='pending'
+            OR (status='choice' AND created<=now()-interval '10 minutes')
+            ORDER BY created LIMIT 1 FOR UPDATE SKIP LOCKED""",
         )
         if not s:
             return
+        if s["status"] == "choice":
+            from .win_logs_service import record
+
+            await record(c, s)
         await rows(
             c,
             "UPDATE spins SET status='sending',dispatch_started=now() WHERE id=:i RETURNING id",

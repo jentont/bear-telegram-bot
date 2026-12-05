@@ -189,7 +189,7 @@ async def apply_backup(c, original, version, uid):
         next_id = int(result["id"])
         await c.execute(text(f"ALTER SEQUENCE {table}_id_seq RESTART WITH {next_id}"))
     for table in ("spins", "win_log_publications", "notifications", "user_alerts"):
-        await c.execute(text(f"UPDATE {table} SET status='review' WHERE status IN ('pending', 'waiting', 'sending')"))
+        await c.execute(text(f"UPDATE {table} SET status='review' WHERE status IN ('pending', 'waiting', 'sending', 'choice')"))
     await c.execute(text("DELETE FROM payment_reservations"))
     await c.execute(text("UPDATE budget SET checked=NULL"))
     await c.execute(

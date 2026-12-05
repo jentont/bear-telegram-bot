@@ -96,6 +96,7 @@ def mini_app(section=None):
 
 async def home(message, uid):
     from .config import current
+    from .game import rose_wheel
     from .sponsors import available
 
     async with engine.begin() as c:
@@ -109,7 +110,7 @@ async def home(message, uid):
         wheel = await one(c, "SELECT sectors FROM wheel_config_versions ORDER BY id DESC LIMIT 1")
         logs = await one(c, "SELECT config FROM win_logs_settings WHERE id=1")
 
-    sectors = wheel["sectors"]
+    sectors = rose_wheel(wheel["sectors"])
     total = sum(p["weight"] for p in sectors)
     chance = 100 * sum(p["weight"] for p in sectors if p["kind"] == "gift") / total if total else 0
     display = f"{chance:.4g}".replace(".", ",")

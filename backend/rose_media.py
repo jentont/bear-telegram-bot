@@ -7,6 +7,10 @@ ASSETS = Path(__file__).with_name("assets")
 ROSE_BANNER = ASSETS / "rose-spin.jpg"
 ROSE_SPONSOR_BANNER = ASSETS / "rose-sponsor.jpg"
 ROSE_INVITE_BANNER = ASSETS / "rose-invite.jpg"
+ROSE_INVITE_POSTERS = {
+    "bear": ASSETS / "rose-invite-bear.jpg",
+    "rose": ASSETS / "rose-invite-rose.jpg",
+}
 ROSE_EMOJI_KEY = "rose:chat-emoji"
 
 PACKS = ("gifts_emoji_by_gifts_changes_bot", "VerifiEmoji_by_fStikBot", "TgDuckX", "s_logo_by_solikgiftbot")

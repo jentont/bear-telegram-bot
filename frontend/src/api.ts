@@ -62,7 +62,7 @@ export async function login() {
   token = (await api<{ token: string }>("login", "POST", { data: tg.initData }))
     .token;
 }
-export type Sector = { delivery?: string; title: string; kind: string; weight: number; price?:number; art?:string; gift?:string; emoji?:string };
+export type Sector = { delivery?: string; title: string; kind: string; weight: number; price?:number; art?:string; gift?:string; emoji?:string; exchange_spins?:number };
 export type Profile = {
   username?:string;
   name: string;
@@ -89,6 +89,9 @@ export type Profile = {
   balance: number;
   paid_spin_price: number | null;
   streak: number;
+  petals?: number;
+  petal_target?: number;
+  award_choice?: { id: string; prize: Sector; status: string } | null;
   daily_rewards?: number[];
   next_bonus: string | null;
   server_time: string;

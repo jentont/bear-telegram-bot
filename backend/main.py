@@ -11,7 +11,7 @@ from fastapi import FastAPI, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from .db import cache, engine, one, rows
 from .security import identity
-from .game import credit, spin
+from .game import PETAL_TARGET, choose_gift, credit, petal_balance, redeem_petals, rose_wheel, spin
 from .referral_attribution import referral_progress
 from .bot import bot, member
 from .win_logs_templates import validate, NORMAL, RARE
@@ -78,6 +78,13 @@ async def rose_banner():
     return FileResponse(ROSE_INVITE_BANNER, media_type="image/jpeg")
 
 
+@app.get("/api/rose-invite/{gift}.jpg", include_in_schema=False)
+async def rose_invite_poster(gift: Literal["bear", "rose"]):
+    from .rose_media import ROSE_INVITE_POSTERS
+
+    return FileResponse(ROSE_INVITE_POSTERS[gift], media_type="image/jpeg")
+
+
 @app.get("/api/rose-menu.jpg", include_in_schema=False)
 async def rose_menu_banner():
     from .rose_media import ROSE_BANNER
@@ -99,19 +106,24 @@ def referral_url(uid):
 
 @app.post("/api/invitation")
 async def invitation(uid=Depends(auth)):
-    banner = urljoin(os.environ["WEBAPP_URL"], "/api/rose-banner.jpg?v=3")
+    gift = secrets.choice(("bear", "rose"))
+    if gift == "bear":
+        caption = "🧸 Попробуй выиграть мишку! Крути колесо Rose Spin бесплатно."
+    else:
+        caption = "🌹 Попробуй выиграть розу! Крути колесо Rose Spin бесплатно."
+    banner = urljoin(os.environ["WEBAPP_URL"], f"/api/rose-invite/{gift}.jpg")
     try:
         prepared = await bot.save_prepared_inline_message(
             user_id=uid,
             result=InlineQueryResultPhoto(
-                id="rose-invite",
+                id=f"rose-invite-{gift}",
                 photo_url=banner,
                 thumbnail_url=banner,
                 photo_width=640,
-                photo_height=360,
-                caption="🌹 Приглашаю тебя в Rose Spin! Открой колесо подарков в Telegram.",
+                photo_height=800,
+                caption=caption,
                 reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-                    InlineKeyboardButton(text="Открыть Rose Spin", url=referral_url(uid)),
+                    InlineKeyboardButton(text="Крутить бесплатно", url=referral_url(uid), style="primary"),
                 ]]),
             ),
             allow_user_chats=True,
@@ -159,6 +171,11 @@ async def me(uid=Depends(auth)):
             "SELECT id,prize,status,created FROM spins WHERE uid=:u ORDER BY created DESC LIMIT 30",
             u=uid,
         )
+        u["award_choice"] = await one(
+            c, """SELECT id,prize,status FROM spins WHERE uid=:u AND status='choice'
+            AND created>now()-interval '10 minutes' ORDER BY created LIMIT 1""",
+            u=uid,
+        )
         u["tasks"] = await rows(
             c,
             "SELECT id,title,url,reward,EXISTS(SELECT 1 FROM completions WHERE uid=:u AND campaign=id) AS done FROM campaigns WHERE enabled AND NOT mandatory ORDER BY id",
@@ -179,6 +196,9 @@ async def me(uid=Depends(auth)):
         u["wheel"] = await one(
             c, "SELECT * FROM wheel_config_versions ORDER BY id DESC LIMIT 1"
         )
+        u["wheel"]["sectors"] = rose_wheel(u["wheel"]["sectors"])
+        u["petals"] = await petal_balance(c, uid)
+        u["petal_target"] = PETAL_TARGET
         u["ref"] = referral_url(uid)
         from .roles import role_of
 
@@ -234,6 +254,19 @@ async def daily(uid=Depends(auth)):
     return {"ok": True}
 
 
+@app.post("/api/petals/redeem/{key}")
+async def petals_redeem(key: UUID, uid=Depends(auth)):
+    async with engine.begin() as c:
+        result = await redeem_petals(c, uid, key)
+    return {"status": result["status"]}
+
+
+@app.post("/api/gift-decision/{key}/{action}")
+async def gift_decision(key: UUID, action: Literal["receive", "exchange"], uid=Depends(auth)):
+    async with engine.begin() as c:
+        return await choose_gift(c, uid, key, action)
+
+
 @app.post("/api/task/{task}")
 async def complete(task: int, uid=Depends(auth)):
     from .sponsors import claim
@@ -251,6 +284,7 @@ async def play(key: UUID, version: int, uid=Depends(auth)):
             "SELECT sectors FROM wheel_config_versions WHERE id=:v",
             v=result["version"],
         )
+        cfg["sectors"] = rose_wheel(cfg["sectors"])
     if result["prize"]["kind"] != "empty":
         await cache.lpush("winlogs:wakeup", str(result["id"]))
     from .win_logs_media import result_asset

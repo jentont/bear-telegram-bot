@@ -7,6 +7,7 @@ const animations=import.meta.glob<string>("./assets/animations/*.webp",{eager:tr
 
 export function giftArt(prize: Sector, animated = false) {
   if (prize.delivery === "premium" || prize.gift === "RosePremium3") return premium
+  if (prize.kind === "petal") return images["./assets/gifts/rose_petal.webp"]
   if (prize.kind === "bonus") return images["./assets/gifts/rose_retry.webp"]
   const mystery = prize.art === "rose_mystery" || prize.gift === "RoseMystery"
   const key = mystery ? "standard_box" : prize.art ?? catalog.find(item => item.gift === prize.gift)?.art
@@ -67,11 +68,16 @@ export function odds(prize: Sector, sectors: Sector[]) {
 }
 
 export const showcaseGifts: Sector[] = [
-  {kind: "gift", gift: "5168103777563050263", title: "Роза", weight: 0},
-  {kind: "gift", gift: "5170233102089322756", title: "Мишка", weight: 0},
+  {kind: "gift", gift: "6028601630662853006", title: "Шампанское", weight: 0},
   {kind: "gift", gift: "5168043875654172773", title: "Кубок", weight: 0},
-  {kind: "gift", gift: "RoseSignedBear", title: "Мишка с росписью от @nudick", art: "standard_bear", weight: 0},
-  {kind: "gift", gift: "RoseNft", title: "NFT-лот", art: "diamond_ring", weight: 0},
+  {kind: "gift", gift: "5170690322832818290", title: "Кольцо", weight: 0},
+  {kind: "gift", gift: "5170521118301225164", title: "Алмаз", weight: 0},
   {kind: "gift", gift: "RosePremium3", title: "Telegram Premium", weight: 0},
   {kind: "gift", gift: "RoseMystery", title: "Таинственный приз", art: "rose_mystery", weight: 0},
+  {kind: "gift", gift: "5170233102089322756", title: "Мишка", weight: 0},
+  {kind: "gift", gift: "5170145012310081615", title: "Сердце", weight: 0},
+  {kind: "gift", gift: "5170250947678437525", title: "Подарок", weight: 0},
+  {kind: "gift", gift: "5168103777563050263", title: "Роза", weight: 0},
+  {kind: "gift", gift: "5170144170496491616", title: "Торт", weight: 0},
+  {kind: "gift", gift: "5170314324215857265", title: "Букет", weight: 0},
 ]

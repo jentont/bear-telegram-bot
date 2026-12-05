@@ -4,9 +4,10 @@ import { useReducedMotion } from "framer-motion";
 import { GiftRoom } from "./GiftRoom";
 import { Artwork } from "./PrizeDial";
 import { InviteFriend, WheelSheet } from "./WheelSheet";
-import { PayoutPrivacy } from "./PayoutPrivacy";
+import { WheelTour, hasSeenTour } from "./WheelTour";
 import { ApiError, api, login, tg, type Profile, type Sector } from "./api";
-import { giftArt, odds, wheelFaces } from "./giftArt";
+import { odds, wheelFaces } from "./giftArt";
+import { WinResult } from "./WinResult";
 import telegramRose from "./assets/gifts/standard_rose.webp";
 import "./style.css";
 import "./bears-wheel.css";
@@ -19,7 +20,7 @@ const section = new URLSearchParams(location.search).get("section");
 const adminPage = location.pathname === "/admin" || section === "admin";
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
-type Outcome = { sector: number; sectors: Sector[]; prize: Sector; status: string; card?: string };
+type Outcome = { id: string; sector: number; sectors: Sector[]; prize: Sector & {amount?: number}; status: string; card?: string };
 type PendingSpin = { key: string; version: number };
 
 function RoseMasthead() {
@@ -39,6 +40,10 @@ function pendingKey(profile: Profile) {
   return "rose-spin:pending:" + profile.ref;
 }
 
+function exchangeKey(profile: Profile) {
+  return "rose-spin:exchange:" + profile.ref;
+}
+
 function readPending(profile: Profile): PendingSpin | null {
   try {
     const data = JSON.parse(sessionStorage.getItem(pendingKey(profile)) || "null");
@@ -56,9 +61,11 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [pending, setPending] = useState<PendingSpin | null>(null);
+  const [exchange, setExchange] = useState<string | null>(null);
   const [angle, setAngle] = useState(0);
   const [invite, setInvite] = useState(section === "invite");
   const [outcome, setOutcome] = useState<Outcome>();
+  const [tour, setTour] = useState(false);
   const [now, setNow] = useState(Date.now);
   const active = useRef(false);
   const serverOffset = useRef(0);
@@ -81,7 +88,14 @@ function App() {
     try {
       await login();
       const next = await refresh();
-      setPending(readPending(next));
+      const savedSpin = readPending(next);
+      setPending(savedSpin);
+      setExchange(sessionStorage.getItem(exchangeKey(next)));
+      if (!adminPage && !savedSpin && next.award_choice) {
+        setOutcome({...next.award_choice, sector: -1, sectors: next.wheel.sectors});
+      } else if (!adminPage && !savedSpin && section !== "invite" && !hasSeenTour()) {
+        setTour(true);
+      }
     } catch (error) {
       setNotice(message(error));
     }
@@ -153,6 +167,44 @@ function App() {
     setPending(null);
   }
 
+  async function redeem() {
+    if (!profile) return;
+    const storageKey = exchangeKey(profile);
+    const key = exchange ?? crypto.randomUUID();
+    sessionStorage.setItem(storageKey, key);
+    setExchange(key);
+    let response: {status: string};
+    try {
+      response = await api("petals/redeem/" + key, "POST");
+    } catch (error) {
+      if (error instanceof ApiError && [403, 409, 422].includes(error.status)) {
+        sessionStorage.removeItem(storageKey);
+        setExchange(null);
+      }
+      throw error;
+    }
+    sessionStorage.removeItem(storageKey);
+    setExchange(null);
+    setNotice(response.status === "delivered" ? "Роза отправлена в Telegram."
+      : response.status === "review" ? "Обмен принят. Статус выдачи уточняется."
+      : "Обмен принят. Роза поставлена в очередь на отправку.");
+  }
+
+  async function chooseAward(action: "receive" | "exchange") {
+    if (!outcome) return;
+    try {
+      const reply = await api<{status: string; spins?: number}>(`gift-decision/${outcome.id}/${action}`, "POST");
+      setOutcome(undefined);
+      if (reply.status === "exchanged") setNotice(`+${reply.spins} к балансу`);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        setOutcome(undefined);
+        await refresh();
+      }
+      throw error;
+    }
+  }
+
   if (!profile) {
     return <main className="rose-entry">
       <RoseMasthead/>
@@ -173,34 +225,35 @@ function App() {
   const streakExpired = !!profile.next_bonus &&
     now + serverOffset.current >= Date.parse(profile.next_bonus) + 86_400_000;
   const prize = outcome?.prize;
+  const wonGift = prize?.kind === "gift" || prize?.kind === "demo";
   return <main className="roulette-page">
-    <RoseMasthead/>
     <div className="ui-content">
       <GiftRoom u={profile} sectors={sectors} angle={angle} busy={busy || !!outcome} reduced={!!reduced}
         spinning={spinning} recovering={!!pending} left={left} streakExpired={streakExpired}
         roll={() => void act(roll)} buy={() => void act(buy)}
-        claim={() => void act(async () => { await api("daily", "POST"); })}/>
+        claim={() => void act(async () => { await api("daily", "POST"); })}
+        exchangePending={!!exchange} redeem={() => void act(redeem)} openTour={() => setTour(true)}/>
       {notice && <p className="wheel-notice" role="status">{notice}</p>}
-      <PayoutPrivacy isPrivate={profile.private} onChange={value => setProfile(current => current && {...current, private: value})}/>
     </div>
+    {tour && <WheelTour close={() => setTour(false)} petalTarget={profile.petal_target ?? 25}/>}
     {invite && <WheelSheet label="Приглашение в Rose Spin" close={() => setInvite(false)}>
       <h2>Пригласи друга</h2><p>Подтверждено друзей — {profile.friends}. Ожидают подтверждения — {profile.friends_pending}.</p>
       <p>За каждых {profile.referral_target} подтверждённых друзей начислим ещё {profile.referral_reward} к балансу прокрутов.</p>
       <InviteFriend reference={profile.ref}/>
     </WheelSheet>}
-    {outcome && prize && <WheelSheet label="Результат прокрута" close={() => setOutcome(undefined)}>
+    {outcome && prize && <WheelSheet label="Результат прокрута" close={() => setOutcome(undefined)} className={wonGift ? "win-sheet" : undefined}>
+      {wonGift ? <WinResult prize={prize} status={outcome.status} card={outcome.card}
+        reference={profile.ref} reduced={!!reduced} close={() => setOutcome(undefined)}
+        busy={busy} notice={notice} choose={action => void act(() => chooseAward(action))}/> : <>
       <div className={"showpiece result-art result-" + prize.kind}>
-        {prize.kind === "gift" && outcome.card && !giftArt(prize)
-          ? <img className="result-banner" src={outcome.card} alt=""/>
-          : <Artwork prize={prize} animated={!reduced}/>}
+        <Artwork prize={prize} animated={!reduced}/>
       </div>
       <h2>{prize.title}</h2>
       <small>Шанс выпадения {odds(prize, outcome.sectors)}</small>
-      {prize.kind === "gift" && <p>{outcome.status === "delivered" ? "Подарок отправлен в Telegram." : "Выигрыш сохранён. Статус выдачи появится в боте."}</p>}
-      {prize.kind === "bonus" && <p>Бонус зачислен на баланс прокрутов.</p>}
-      {prize.kind === "demo" && <p>Это пробный результат без выдачи подарка.</p>}
+      {prize.kind === "bonus" && <p>На баланс начислено прокрутов: {prize.amount ?? 1}.</p>}
+      {prize.kind === "petal" && <p>Лепесток добавлен. Собери {profile.petal_target ?? 25}, чтобы обменять их на розу.</p>}
       {prize.kind === "empty" && <p>В этот раз колесо остановилось на пустом секторе.</p>}
-      <button className="bears-primary" onClick={() => setOutcome(undefined)}>Продолжить</button>
+      <button className="bears-primary" onClick={() => setOutcome(undefined)}>Продолжить</button></>}
     </WheelSheet>}
   </main>;
 }
