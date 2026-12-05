@@ -431,6 +431,15 @@ async def refresh_chat_emoji(bot):
         pass
 
 
+async def configure_chat_menu(bot):
+    from aiogram.types import MenuButtonWebApp
+
+    await bot.set_chat_menu_button(
+        menu_button=MenuButtonWebApp(text="Играть", web_app=mini_app())
+    )
+
+
+dp.startup.register(configure_chat_menu)
 dp.startup.register(refresh_chat_emoji)
 
 
