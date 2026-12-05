@@ -4,7 +4,6 @@ import { useReducedMotion } from "framer-motion";
 import { GiftRoom } from "./GiftRoom";
 import { Artwork } from "./PrizeDial";
 import { InviteFriend, WheelSheet } from "./WheelSheet";
-import { WheelTour, hasSeenTour } from "./WheelTour";
 import { ApiError, api, login, tg, type Profile, type Sector } from "./api";
 import { odds, wheelFaces } from "./giftArt";
 import { WinResult } from "./WinResult";
@@ -65,7 +64,6 @@ function App() {
   const [angle, setAngle] = useState(0);
   const [invite, setInvite] = useState(section === "invite");
   const [outcome, setOutcome] = useState<Outcome>();
-  const [tour, setTour] = useState(false);
   const [now, setNow] = useState(Date.now);
   const active = useRef(false);
   const serverOffset = useRef(0);
@@ -93,8 +91,6 @@ function App() {
       setExchange(sessionStorage.getItem(exchangeKey(next)));
       if (!adminPage && !savedSpin && next.award_choice) {
         setOutcome({...next.award_choice, sector: -1, sectors: next.wheel.sectors});
-      } else if (!adminPage && !savedSpin && section !== "invite" && !hasSeenTour()) {
-        setTour(true);
       }
     } catch (error) {
       setNotice(message(error));
@@ -232,10 +228,9 @@ function App() {
         spinning={spinning} recovering={!!pending} left={left} streakExpired={streakExpired}
         roll={() => void act(roll)} buy={() => void act(buy)}
         claim={() => void act(async () => { await api("daily", "POST"); })}
-        exchangePending={!!exchange} redeem={() => void act(redeem)} openTour={() => setTour(true)}/>
+        exchangePending={!!exchange} redeem={() => void act(redeem)}/>
       {notice && <p className="wheel-notice" role="status">{notice}</p>}
     </div>
-    {tour && <WheelTour close={() => setTour(false)} petalTarget={profile.petal_target ?? 25}/>}
     {invite && <WheelSheet label="Приглашение в Rose Spin" close={() => setInvite(false)}>
       <h2>Пригласи друга</h2><p>Подтверждено друзей — {profile.friends}. Ожидают подтверждения — {profile.friends_pending}.</p>
       <p>За каждых {profile.referral_target} подтверждённых друзей начислим ещё {profile.referral_reward} к балансу прокрутов.</p>

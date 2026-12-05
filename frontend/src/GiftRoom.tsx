@@ -1,13 +1,13 @@
 import {InviteFriend, WheelSheet} from "./WheelSheet"
 import {GiftStrip} from "./GiftStrip"
 import {useEffect,useRef,useState} from "react"
-import {CircleHelp,Ticket,RotateCw,Star} from "lucide-react"
+import {Ticket,RotateCw,Star} from "lucide-react"
 import {tg, type Profile, type Sector} from "./api"
 import {PrizeDial,Artwork} from "./PrizeDial"
 import {odds,prizeKey,showcaseGifts} from "./giftArt"
 import petalArt from "./assets/gifts/rose_petal.webp"
 
-export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,streakExpired,roll,claim,buy,exchangePending,redeem,openTour}:{u:Profile;sectors:Sector[];angle:number;busy:boolean;reduced:boolean;spinning:boolean;recovering:boolean;left:number;streakExpired:boolean;roll:()=>void;claim:()=>void;buy:()=>void;exchangePending:boolean;redeem:()=>void;openTour:()=>void}){
+export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,streakExpired,roll,claim,buy,exchangePending,redeem}:{u:Profile;sectors:Sector[];angle:number;busy:boolean;reduced:boolean;spinning:boolean;recovering:boolean;left:number;streakExpired:boolean;roll:()=>void;claim:()=>void;buy:()=>void;exchangePending:boolean;redeem:()=>void}){
  const canSpin = !busy && (u.balance > 0 || recovering)
  const [pick,select]=useState<number|null>(null)
  const [info,showInfo]=useState<"chance"|"friends"|"petals"|null>(null)
@@ -36,7 +36,6 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
  return <div className="gift-room reference-wheel">
  <div className="wheel-play">
  <div className="room-title"><h1>Крути колесо</h1><p>{giftWeight ? "И выигрывай подарки бесплатно" : "Доступны бесплатные прокруты"}</p>
-   <button className="tour-trigger" aria-label="Как играть" title="Как играть" onClick={openTour}><CircleHelp size={18} aria-hidden="true"/></button>
  </div>
  <div className="dial-field">
    <div className="wheel-tools"><button className="wheel-balance" onClick={()=>showInfo("petals")} aria-label={`Лепестки: ${petals} из ${petalTarget}`}><img src={petalArt} alt=""/> {petals}/{petalTarget}</button><div>

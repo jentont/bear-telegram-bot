@@ -325,7 +325,7 @@ main.roulette-page .reference-wheel .day-list .selected { color: #7247c2; backgr
   max-height: 100%;
 }
 .roulette-page .bears-sheet .showpiece > svg { width: 42px; height: 42px; }
-.roulette-page :is(.win-sheet, .petal-sheet, .tour-sheet) {
+.roulette-page :is(.win-sheet, .petal-sheet) {
   bottom: max(8px, env(safe-area-inset-bottom, 0px));
   width: min(calc(100% - 16px), 440px);
   max-height: calc(100dvh - 24px);
@@ -423,39 +423,23 @@ main.roulette-page .reference-wheel .day-list .selected { color: #7247c2; backgr
 }
 @media (prefers-reduced-motion: reduce) { .win-confetti { display: none; } }
 
-.roulette-page .room-title { position: relative; }
-.roulette-page .room-title .tour-trigger {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  inset: -5px 0 auto auto;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: #a59ab8;
-}
-.roulette-page .room-title .tour-trigger:hover { background: #2d243b; color: #e5d7f8; }
-.petal-stage, .tour-stage {
+.petal-stage {
   display: grid;
   place-items: center;
   height: clamp(84px, 19dvh, 142px);
   border-radius: 21px;
   background: radial-gradient(ellipse, #71264280, transparent 68%);
 }
-.tour-stage { background: radial-gradient(ellipse, #7051ac75, transparent 67%); }
-.petal-stage img, .tour-stage img { width: 108px; height: 86%; object-fit: contain; }
+.petal-stage img { width: 108px; height: 86%; object-fit: contain; }
 .petal-stage img { filter: drop-shadow(0 8px 20px #ec315c66); }
-.roulette-page :is(.petal-sheet, .tour-sheet) h2 {
+.roulette-page .petal-sheet h2 {
   margin: 7px 0;
   font: italic 900 clamp(22px, 6vw, 29px)/1.1 var(--rose-display);
   letter-spacing: .035em;
   word-spacing: .13em;
   text-transform: uppercase;
 }
-.roulette-page :is(.petal-sheet, .tour-sheet) p { max-width: 34ch; font-weight: 550; }
+.roulette-page .petal-sheet p { max-width: 34ch; font-weight: 550; }
 .petal-progress {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -479,13 +463,6 @@ main.roulette-page .reference-wheel .day-list .selected { color: #7247c2; backgr
 }
 .petal-progress progress::-webkit-progress-bar { background: #44303f; }
 .petal-progress progress::-webkit-progress-value { background: linear-gradient(90deg, #bd3b72, #ff84ad); border-radius: 10px; }
-.tour-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
-.tour-heading select { padding: 6px 10px; border: 1px solid #564873; border-radius: 12px; background: #2b2339; color: #f4edff; font: inherit; font-size: 13px; }
-.tour-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 17px; background: #292430; }
-.tour-steps button { min-height: 36px; border: 0; border-radius: 13px; background: transparent; color: #d0c3e1; font: inherit; font-size: 12px; font-weight: 750; }
-.tour-steps button[aria-current="step"] { background: #574277; color: #fff; }
-.tour-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.roulette-page .bears-sheet .tour-actions button { min-height: 44px; margin: 0; border-radius: 22px; }
 .roulette-page .wheel-notice { color: #ffb6c1; }
 .rose-entry { background: #111014; }
 .rose-entry .rose-link { color: #ffc8d2; }
