@@ -189,12 +189,14 @@ async def publish():
 async def main():
     from apscheduler.schedulers.asyncio import AsyncIOScheduler
     from .engagement import daily_due, notify, check_retention
+    from .fund import refresh
 
     scheduler = AsyncIOScheduler(timezone="UTC")
     scheduler.add_job(daily_due, "interval", minutes=2, max_instances=1, coalesce=True)
     scheduler.add_job(
         check_retention, "interval", seconds=2, max_instances=1, coalesce=True
     )
+    scheduler.add_job(refresh, "interval", args=[bot], seconds=15, max_instances=1, coalesce=True)
     scheduler.start()
     try:
         while True:
@@ -205,9 +207,6 @@ async def main():
 
                 await dispatch()
                 await notify()
-                from .fund import refresh
-
-                await refresh(bot)
                 await cache.blpop("winlogs:wakeup", timeout=1)
             except Exception as exc:
                 logging.error("Worker: %s", type(exc).__name__)
