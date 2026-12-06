@@ -12,7 +12,7 @@ from .report import Limits
 class Campaign(BaseModel):
     title: str = Field(min_length=1, max_length=80)
     chat: str = Field(min_length=2, max_length=80)
-    url: str = Field(pattern=r"^https://t\.me/[\w+/]+$")
+    url: str = Field(pattern=r"^https://t\.me/(?:[A-Za-z0-9_]+|(?:\+|joinchat/)[A-Za-z0-9_-]+)$")
     sponsor: str = Field(default="", max_length=100)
     hold_hours: int = Field(default=0, ge=0, le=2160)
     mandatory: bool = False
