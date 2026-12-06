@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, api } from "./api";
+import { ChannelSetup } from "./ChannelSetup";
 import { GiftCatalog } from "./GiftCatalog";
 import { LogPanel } from "./LogPanel";
 import type { WheelProfile } from "./api";
@@ -136,10 +137,10 @@ function AccountAwards() {
   </section>;
 }
 
-const tabs = { channel: "Канал побед", gifts: "Подарки", account: "Аккаунт выдачи" } as const;
+const tabs = { channel: "Канал побед", channels: "Подписки", gifts: "Подарки", account: "Аккаунт выдачи" } as const;
 
 export function AdminPanel({profile, refresh}: {profile: WheelProfile; refresh: () => Promise<unknown>}) {
-  const [tab, setTab] = useState<keyof typeof tabs>("channel");
+  const [tab, setTab] = useState<keyof typeof tabs>(() => new URLSearchParams(location.search).get("tab") === "channels" ? "channels" : "channel");
   if (profile.role !== "Owner" && profile.role !== "Administrator") {
     return <main className="management-panel"><p>Раздел доступен администраторам.</p></main>;
   }
@@ -154,6 +155,7 @@ export function AdminPanel({profile, refresh}: {profile: WheelProfile; refresh: 
         .map(([key, name]) => <button key={key} onClick={() => setTab(key)} aria-pressed={key === tab}>{name}</button>)}
     </nav>
     {tab === "channel" && <LogPanel />}
+    {tab === "channels" && <ChannelSetup />}
     {tab === "gifts" && <GiftCatalog sectors={profile.wheel.sectors} onAdded={async () => { await refresh(); }} />}
     {tab === "account" && <><DeliveryAccount /><AccountAwards /></>}
   </main>;

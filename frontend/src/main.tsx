@@ -199,6 +199,20 @@ function App() {
   if (adminPage) {
     return <AdminPanel profile={profile} refresh={refresh} />;
   }
+  if (profile.news_subscription_required) {
+    const verify = profile.ref.split("?")[0] + "?start=news";
+    return <main className="rose-entry">
+      <img src={telegramRose} width="70" height="70" alt="" />
+      <h1>Подпишись на Rose News</h1>
+      <p>Новости Rose Spin, обновления колеса и анонсы розыгрышей.</p>
+      <p><a className="rose-link" href="https://t.me/rose_new" onClick={event => {
+        if (tg) { event.preventDefault(); tg.openTelegramLink("https://t.me/rose_new"); }
+      }}>Подписаться на канал</a></p>
+      <p><a className="rose-link" href={verify} onClick={event => {
+        if (tg) { event.preventDefault(); tg.openTelegramLink(verify); }
+      }}>Проверить подписку в боте</a></p>
+    </main>;
+  }
   const left = profile.next_bonus
     ? Math.max(0, Math.ceil((Date.parse(profile.next_bonus) - now - serverOffset.current) / 1000))
     : 0;

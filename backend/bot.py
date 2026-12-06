@@ -22,6 +22,7 @@ from .chat_admin import chat_copy, register_chat_admin
 from .chat_data import register_chat_data
 from .chat_mail import register_chat_mail
 from .game import credit
+from .sponsors import ROSE_NEWS_URL, news_subscription_required
 from .paid_spins import register_paid_spin_handlers
 from .rose_media import BUTTON_EMOJI, MATCHES, ROSE_BANNER, ROSE_EMOJI_KEY, load_chat_emoji
 from .referral_attribution import record_start, referral_progress
@@ -246,15 +247,27 @@ async def menu(m, uid):
         channels = await rows(
             c, "SELECT * FROM campaigns WHERE enabled AND mandatory ORDER BY id"
         )
+    official = any(ch["url"].rstrip("/").lower() == ROSE_NEWS_URL for ch in channels)
+    if official:
+        text = (
+            "Подпишись на Rose News, официальный канал Rose Spin. "
+            "Там публикуем новости, обновления колеса и анонсы розыгрышей.\n\n"
+            "После подписки нажми «Проверить подписку», чтобы открыть колесо."
+        )
+    elif channels:
+        text = await chat_copy("gate", "Чтобы открыть колесо, подпишись на каналы и нажми «Проверить подписку».")
+    else:
+        text = "Всё готово. Нажми «Открыть колесо»."
+
     await rose_message(
-        m,
-        await chat_copy("gate", "Чтобы открыть колесо, подпишись на каналы спонсоров и нажми «Готово»."
-        if channels
-        else "Всё готово. Нажми «Готово», чтобы открыть колесо."),
-        keyboard(
-            [dict(text=x["title"], url=x["url"]) for x in channels]
-            + [dict(text="✅ Готово", callback_data="verify", style="success")]
-        ),
+        m, text,
+        keyboard([
+            dict(text="🌹 Подписаться на Rose News", url=ch["url"], style="primary")
+            if ch["url"].rstrip("/").lower() == ROSE_NEWS_URL
+            else dict(text=ch["title"], url=ch["url"])
+            for ch in channels
+        ] + [dict(text="✅ Проверить подписку" if channels else "Открыть колесо",
+                  callback_data="verify", style="success")]),
         banner=True,
     )
 
@@ -272,7 +285,12 @@ async def start(m):
     if not profile["captcha"]:
         await challenge(m, u.id)
     elif profile["active"]:
-        await start_destination(m, u.id, arg)
+        async with engine.connect() as c:
+            needs_subscription = await news_subscription_required(c, u.id)
+        if needs_subscription:
+            await menu(m, u.id)
+        else:
+            await start_destination(m, u.id, arg)
     else:
         await menu(m, u.id)
 

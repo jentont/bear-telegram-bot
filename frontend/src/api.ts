@@ -104,6 +104,7 @@ export type Profile = {
   ref: string;
   admin: boolean;
   role: string | null;
+  news_subscription_required?: boolean;
   history: { created?:string; id: string; prize: Sector; status: string }[];
   tasks: {
     id: number;

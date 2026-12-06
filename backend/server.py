@@ -13,7 +13,7 @@ from . import (
 
 from . import engagement
 
-from .main import auth, bot
+from .main import bot, subscribed_player
 from .paid_spins import register_paid_spin_api
 
-register_paid_spin_api(app, auth, bot)
+register_paid_spin_api(app, subscribed_player, bot)

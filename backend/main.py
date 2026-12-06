@@ -14,6 +14,7 @@ from .security import identity
 from .game import PETAL_TARGET, choose_gift, credit, petal_balance, redeem_petals, rose_wheel, spin
 from .referral_attribution import referral_progress
 from .bot import bot, member
+from .sponsors import news_subscription_required
 from .win_logs_templates import validate, NORMAL, RARE
 
 app = FastAPI()
@@ -59,6 +60,13 @@ async def auth(authorization: str = Header("")):
             "INSERT INTO daily_activity VALUES(:u,current_date) ON CONFLICT DO NOTHING RETURNING uid",
             u=uid,
         )
+    return uid
+
+
+async def subscribed_player(uid=Depends(auth)):
+    async with engine.connect() as c:
+        if await news_subscription_required(c, uid):
+            raise HTTPException(403, "Подпишись на Rose News и подтверди подписку в боте.")
     return uid
 
 
@@ -168,6 +176,7 @@ async def me(uid=Depends(auth), view: Literal["full", "wheel"] = "full"):
         u["ref"] = referral_url(uid)
         from .roles import role_of
 
+        u["news_subscription_required"] = await news_subscription_required(c, uid)
         u["role"] = await role_of(c, uid)
         u["admin"] = bool(u["role"])
         if view == "wheel":
@@ -278,7 +287,7 @@ async def complete(task: int, uid=Depends(auth)):
 
 
 @app.post("/api/spin/{key}")
-async def play(key: UUID, version: int, uid=Depends(auth)):
+async def play(key: UUID, version: int, uid=Depends(subscribed_player)):
     async with engine.begin() as c:
         result = await spin(c, uid, key, version)
         cfg = await one(

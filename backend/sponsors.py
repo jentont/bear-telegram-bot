@@ -2,6 +2,17 @@ from fastapi import HTTPException
 from .db import engine, one, rows
 from .game import credit
 
+ROSE_NEWS_URL = "https://t.me/rose_new"
+
+
+async def news_subscription_required(c, uid):
+    return bool(await one(c, """
+        SELECT id FROM campaigns WHERE mandatory AND enabled
+        AND lower(rtrim(url,'/'))=:url
+        AND NOT EXISTS (SELECT 1 FROM completions WHERE campaign=campaigns.id AND uid=:uid)
+        LIMIT 1
+    """, url=ROSE_NEWS_URL, uid=uid))
+
 
 async def confirm(c, uid, campaign):
     ch = await one(c, "SELECT * FROM campaigns WHERE id=:i FOR UPDATE", i=campaign)

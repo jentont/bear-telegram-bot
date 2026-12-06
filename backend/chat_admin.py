@@ -498,7 +498,7 @@ async def open_section(message, action, role):
 
 async def show_channels(message, page):
     channels = await channel_rows(page)
-    entries = [("Добавить канал", "form:newchannel")]
+    entries = []
     for row in channels[:PAGE_SIZE]:
         status = "●" if row["enabled"] else "○"
         entries.append((f"{status} {row['title'][:40]} · {row['used']}/{row['capacity']}", f"channel:{row['id']}"))
@@ -506,7 +506,11 @@ async def show_channels(message, page):
         entries.append(("‹ Предыдущая страница", f"channels:{page-1}"))
     if len(channels) > PAGE_SIZE:
         entries.append(("Следующая страница ›", f"channels:{page+1}"))
-    await message.answer("Каналы и спонсоры", reply_markup=buttons([*entries, BACK]))
+    markup = buttons([*entries, BACK])
+    markup.inline_keyboard.insert(0, [InlineKeyboardButton(
+        text="Добавить канал", web_app=WebAppInfo(url=urljoin(os.environ["WEBAPP_URL"], "/admin?tab=channels")),
+    )])
+    await message.answer("Каналы и спонсоры", reply_markup=markup)
 
 
 async def show_channel(message, cid):
@@ -579,6 +583,8 @@ def register_chat_admin(dp):
                     "До сохранения укажите стоимость ручных призов в Stars и настройте реальные остатки и лимиты.",
                     reply_markup=buttons([("Сохранить сектора", "form:wheel"), ("‹ Колесо", "wheel")]),
                 )
+            elif action == "form" and args == ["newchannel"]:
+                await show_channels(m, 0)
             elif action == "form":
                 title, instruction, _ = FORMS[args[0]]
                 cid = user_id(args[1]) if len(args) == 2 else None
