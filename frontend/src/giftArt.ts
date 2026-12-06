@@ -60,11 +60,20 @@ export function prizeKey(prize: Sector) {
   return JSON.stringify([prize.kind, prize.gift ?? prize.art ?? prize.title, prize.price])
 }
 
+const chanceFormat = new Intl.NumberFormat("ru-RU", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+})
+
+export function formatChance(weight: number, total: number) {
+  return chanceFormat.format(total ? 100 * weight / total : 0) + "%"
+}
+
 export function odds(prize: Sector, sectors: Sector[]) {
   const key = prizeKey(prize)
   const total = sectors.reduce((sum, sector) => sum + sector.weight, 0)
   const weight = sectors.reduce((sum, sector) => sum + (prizeKey(sector) === key ? sector.weight : 0), 0)
-  return (100 * weight / total).toLocaleString("ru", {maximumSignificantDigits: 5}) + "%"
+  return formatChance(weight, total)
 }
 
 export const showcaseGifts: Sector[] = [

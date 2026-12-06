@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from "react"
 import {Ticket,RotateCw,Star} from "lucide-react"
 import {tg, type WheelProfile as Profile, type Sector} from "./api"
 import {PrizeDial,Artwork} from "./PrizeDial"
-import {odds,prizeKey,showcaseGifts} from "./giftArt"
+import {formatChance,odds,prizeKey,showcaseGifts} from "./giftArt"
 import petalArt from "./assets/gifts/rose_petal.webp"
 
 export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,streakExpired,roll,claim,buy,exchangePending,redeem}:{u:Profile;sectors:Sector[];angle:number;busy:boolean;reduced:boolean;spinning:boolean;recovering:boolean;left:number;streakExpired:boolean;roll:()=>void;claim:()=>void;buy:()=>void;exchangePending:boolean;redeem:()=>void}){
@@ -14,7 +14,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
  const dayList=useRef<HTMLDivElement>(null)
  const total=sectors.reduce((sum,s)=>sum+s.weight,0)
  const giftWeight=sectors.reduce((sum,s)=>sum+((s.kind==="gift"||s.kind==="demo")?s.weight:0),0)
- const chance=(total ? (100*giftWeight/total).toLocaleString("ru-RU",{maximumFractionDigits:6}) : "0")+"%"
+ const chance=formatChance(giftWeight,total)
  const activeGifts = [...new Map(sectors.filter(s=>["gift","demo"].includes(s.kind) && s.gift!=="RoseNft")
    .map(s=>[prizeKey(s),s])).values()]
  const gifts = [

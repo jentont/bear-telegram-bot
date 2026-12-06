@@ -1,6 +1,8 @@
 from string import Formatter
 from datetime import timezone
 
+from .chances import format_chance
+
 NORMAL = "🎁 {username} получает {gift_name} · {gift_price} ⭐\nШанс {chance}% · @{bot_username}"
 RARE = (
     "🏆 Редкий приз\n{username} получает {gift_name}\nШанс {chance}% · @{bot_username}"
@@ -58,9 +60,7 @@ def render(row, config, bot):
         name=name,
         gift_name=prize["title"],
         gift_price=prize.get("price", 0),
-        chance=format(row["chance"], "f").rstrip("0").rstrip(".")
-        if "." in str(row["chance"])
-        else str(row["chance"]),
+        chance=format_chance(row["chance"]),
         bot_username=bot,
         date=stamp.date(),
         time=stamp.strftime("%H:%M UTC"),

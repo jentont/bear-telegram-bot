@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, type Sector } from "./api";
 import { Artwork } from "./PrizeDial";
+import { formatChance } from "./giftArt";
 
 type Gift = { id: string; price: number; emoji: string };
 type Limits = { daily: number; monthly: number; per_user: number };
@@ -39,7 +40,7 @@ export function GiftCatalog({ sectors, onAdded }: {
   const existing = !!gift && sectors.some((s) => s.kind === "gift" && s.gift === gift.id);
   const weightSum = sectors.reduce((sum, s) => sum + s.weight, 0);
   const chance = Number(weight) > 0
-    ? (100 * Number(weight) / (weightSum + Number(weight))).toLocaleString("ru", { maximumSignificantDigits: 4 })
+    ? formatChance(Number(weight), weightSum + Number(weight))
     : "";
 
   function choose(id: string) {
@@ -109,7 +110,7 @@ export function GiftCatalog({ sectors, onAdded }: {
         <label>Запас подарков<input type="number" name="quantity" min={1} max={100000} step={1} required /></label>
         <label>Вес нового сектора<input type="number" value={weight} min={1} max={100000000} step={1}
           onChange={(e) => setWeight(e.target.value)} required /></label>
-        <p>Сумма весов текущих секторов · {weightSum}. {chance && `Шанс нового сектора · ${chance}%.`}</p>
+        <p>Сумма весов текущих секторов · {weightSum}. {chance && `Шанс нового сектора · ${chance}.`}</p>
         {(Object.keys(headings) as (keyof Limits)[]).map((key) =>
           <label key={key}>{headings[key]}
             <input key={gift.id} type="number" name={key} min={gift.price} step={1}

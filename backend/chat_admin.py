@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from redis.exceptions import LockError
 
+from .chances import format_chance
 from .db import cache, engine, one, rows
 from .roles import role_of
 
@@ -566,7 +567,7 @@ def register_chat_admin(dp):
                 draft = rare_wheel(wheel["sectors"])
                 await m.answer_document(
                     BufferedInputFile(packet(draft).encode("utf-8"), filename="rose-rare-wheel.json"),
-                    caption="Мишка выпадает с шансом 1 к 100 000. Шанс каждого из трёх остальных призов — 1 к 1 000 000. "
+                    caption="Шанс каждого редкого приза ниже 0,1%. "
                     "До сохранения укажите стоимость ручных призов в Stars и настройте реальные остатки и лимиты.",
                     reply_markup=buttons([("Сохранить сектора", "form:wheel"), ("‹ Колесо", "wheel")]),
                 )
@@ -596,7 +597,7 @@ def register_chat_admin(dp):
                     total = sum(s["weight"] for s in data["sectors"])
                     lines = [f"Версия {data['id']} · общий вес {total}"]
                     lines.extend(
-                        f"{s['title']} · {100 * Decimal(s['weight']) / total:.6f}%"
+                        f"{s['title']} · {format_chance(100 * Decimal(s['weight']) / total)}%"
                         for s in data["sectors"]
                     )
                     await m.answer_document(

@@ -17,11 +17,11 @@ def test_privacy():
         username="secret",
         private=True,
         created=datetime.now(timezone.utc),
-        chance=Decimal("0.500"),
+        chance=Decimal("0.550"),
         id="spin",
     )
     msg = render(row, {}, "orbit")
-    assert "Анонимный участник" in msg and "secret" not in msg and "0.5%" in msg
+    assert "Анонимный участник" in msg and "secret" not in msg and "0,6%" in msg
     row.update(private=False, username=None)
     assert "Ирина" in render(row, {}, "orbit")
 

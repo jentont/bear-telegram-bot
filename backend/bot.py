@@ -16,6 +16,7 @@ from aiogram.types import (
     LabeledPrice,
 )
 from PIL import Image, ImageDraw, ImageFont
+from .chances import format_chance
 from .db import cache, engine, one, rows
 from .chat_admin import chat_copy, register_chat_admin
 from .chat_data import register_chat_data
@@ -113,7 +114,7 @@ async def home(message, uid):
     sectors = rose_wheel(wheel["sectors"])
     total = sum(p["weight"] for p in sectors)
     chance = 100 * sum(p["weight"] for p in sectors if p["kind"] == "gift") / total if total else 0
-    display = f"{chance:.4g}".replace(".", ",")
+    display = format_chance(chance)
     intro = (
         "Открывай колесо, забирай ежедневные прокруты и приглашай друзей. "
         f"За каждые {settings.referral_target} подтверждённых приглашений "

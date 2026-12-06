@@ -8,6 +8,7 @@ from aiogram.exceptions import (
     TelegramRetryAfter,
 )
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from .chances import format_chance
 from .db import engine, cache, rows, one
 from .win_logs_templates import render
 from .win_logs_media import publication_image
@@ -118,7 +119,7 @@ async def publish():
         for r in group:
             if r["audience"] == "owner":
                 who = "Анонимный участник" if r["private"] else r["name"]
-                msg = f"🏆 {r['prize']['title']} · {r['chance']}%\nУчастник {who}\nПрокрутка {r['id']}\nСтатус выдачи {r['status']}"
+                msg = f"🏆 {r['prize']['title']} · {format_chance(r['chance'])}%\nУчастник {who}\nПрокрутка {r['id']}\nСтатус выдачи {r['status']}"
             else:
                 msg = render(r, settings, username)
             if sum(map(len, body)) + len(msg) + 2 * len(body) > 3900:

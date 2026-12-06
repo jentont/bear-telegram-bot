@@ -254,7 +254,7 @@ export function Controls({sectors}: {sectors: Sector[]}) {
       <h2>Управление проектом</h2>
       {sectors.length > 0 && <details>
         <summary>Редкие призы</summary>
-        <p>Мишка с росписью выпадает с шансом 1 к 100 000. NFT, Premium и «?» — по 1 к 1 000 000. Перед сохранением укажи стоимость ручных призов, заведи запас каждого подарка и выставь лимиты Stars.</p>
+        <p>Шанс каждого редкого приза ниже 0,1%. Перед сохранением укажи стоимость ручных призов, заведи запас каждого подарка и выставь лимиты Stars.</p>
         <button type="button" disabled={busy || sectors.filter((prize) => !rarePresets.some((rare) => rare.gift === prize.gift)).length > 20}
           onClick={() => {
             select("Сохранить версию колеса");
