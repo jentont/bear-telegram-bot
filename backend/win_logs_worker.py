@@ -194,6 +194,7 @@ async def publish():
 
 async def main():
     from apscheduler.schedulers.asyncio import AsyncIOScheduler
+    from datetime import datetime, timezone
     from .engagement import daily_due, notify, check_retention
     from .fund import refresh
 
@@ -202,7 +203,8 @@ async def main():
     scheduler.add_job(
         check_retention, "interval", seconds=2, max_instances=1, coalesce=True
     )
-    scheduler.add_job(refresh, "interval", args=[bot], seconds=15, max_instances=1, coalesce=True)
+    scheduler.add_job(refresh, "interval", args=[bot], seconds=15, max_instances=1,
+                      coalesce=True, next_run_time=datetime.now(timezone.utc))
     scheduler.start()
     try:
         while True:

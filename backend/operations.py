@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, model_validator
 from fastapi import Depends, HTTPException
 from .main import app, admin, auth, audit, bot
 from .db import engine, one
-from .game import credit
+from .game import credit, is_rose_bot
 from .report import Limits
 
 
@@ -88,7 +88,7 @@ async def stars_balance():
 @app.get("/api/admin/gift-catalog")
 async def gift_catalog(uid=Depends(admin)):
     gifts = await telegram_gifts()
-    balance = await stars_balance()
+    balance = None if is_rose_bot() else await stars_balance()
     async with engine.begin() as c:
         limits = await one(c, "SELECT daily, monthly, per_user FROM budget WHERE id=1")
     return {
@@ -120,7 +120,8 @@ async def add_catalog_gift(setup: GiftSetup, uid=Depends(admin)):
         raise HTTPException(422, "В Telegram осталось меньше подарков, чем указано в запасе")
     if min(setup.daily, setup.monthly, setup.per_user) < setup.price:
         raise HTTPException(422, "Каждый лимит выдачи должен покрывать цену подарка")
-    if await stars_balance() < setup.price:
+    account_delivery = is_rose_bot()
+    if not account_delivery and await stars_balance() < setup.price:
         raise HTTPException(409, "Баланс бота в Stars должен покрывать цену подарка")
 
     async with engine.begin() as c:
@@ -137,6 +138,7 @@ async def add_catalog_gift(setup: GiftSetup, uid=Depends(admin)):
             raise HTTPException(422, "Выставь лимиты с учётом остальных подарков на колесе")
         prize = Prize(
             kind="gift", title=setup.title, weight=setup.weight, gift=gift.id,
+            delivery="manual" if account_delivery else "telegram",
             price=setup.price, emoji=gift.sticker.emoji or "🎁",
         )
         await one(

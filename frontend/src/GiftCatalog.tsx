@@ -4,7 +4,7 @@ import { Artwork } from "./PrizeDial";
 
 type Gift = { id: string; price: number; emoji: string };
 type Limits = { daily: number; monthly: number; per_user: number };
-type Catalog = { gifts: Gift[]; balance: number; limits: Limits };
+type Catalog = { gifts: Gift[]; balance: number | null; limits: Limits };
 
 const knownTitles: Record<string, string> = {
   "5168103777563050263": "Роза",
@@ -74,7 +74,7 @@ export function GiftCatalog({ sectors, onAdded }: {
       await api("admin/gift-catalog", "POST", {
         ...numbers, gift: gift.id, title: title.trim(), weight: Number(weight), price: gift.price,
       });
-      setNote("Подарок добавлен на колесо. Telegram спишет Stars с баланса бота при выдаче.");
+      setNote(catalog?.balance === null ? "Подарок добавлен. Выдача с аккаунта вручную." : "Подарок добавлен на колесо. Telegram спишет Stars с баланса бота при выдаче.");
       try {
         await onAdded();
       } catch {
@@ -92,7 +92,7 @@ export function GiftCatalog({ sectors, onAdded }: {
     <button type="button" disabled={busy} onClick={() => void load()}>
       {catalog ? "Обновить каталог" : "Открыть каталог"}
     </button>
-    {catalog && <p>Баланс бота · {catalog.balance} ⭐</p>}
+    {catalog && catalog.balance !== null && <p>Баланс бота · {catalog.balance} ⭐</p>}
     {catalog && <label>Подарок
       <select value={selected} onChange={(e) => choose(e.target.value)}>
         {catalog.gifts.map((item) => <option key={item.id} value={item.id}>
@@ -115,8 +115,8 @@ export function GiftCatalog({ sectors, onAdded }: {
             <input key={gift.id} type="number" name={key} min={gift.price} step={1}
               defaultValue={catalog.limits[key] || undefined} required />
           </label>)}
-        {catalog.balance < gift.price && <p>Для этого подарка на балансе нужно минимум {gift.price} ⭐.</p>}
-        <button disabled={busy || catalog.balance < gift.price}>Добавить подарок на колесо</button>
+        {catalog.balance !== null && catalog.balance < gift.price && <p>Для этого подарка на балансе нужно минимум {gift.price} ⭐.</p>}
+        <button disabled={busy || catalog.balance !== null && catalog.balance < gift.price}>Добавить подарок на колесо</button>
       </>}
     </form>}
     {note && <p role="status">{note}</p>}

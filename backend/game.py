@@ -39,7 +39,7 @@ async def petal_balance(c, uid):
     return result["balance"]
 
 
-async def check_fund(c, uid, limits, maximum):
+async def check_fund(c, uid, limits, maximum, *, largest_award=None):
     costs = await one(
         c,
         """SELECT COALESCE(sum((prize->>'price')::int) FILTER(WHERE created>=date_trunc('day',now())),0) AS daily,
@@ -53,12 +53,13 @@ async def check_fund(c, uid, limits, maximum):
         """SELECT b.checked>now()-interval '3 minutes' AS fresh,b.stars-coalesce((
         SELECT sum((prize->>'price')::integer) FROM spins
         WHERE prize->>'kind'='gift' AND status<>'exchanged'
+        AND prize->>'delivery' IS DISTINCT FROM 'manual'
         AND (status<>'delivered' OR delivered_at IS NULL OR delivered_at>=b.checked)
         ),0) AS available FROM budget b WHERE b.id=1""",
     )
-    if not fund["fresh"] or fund["available"] < maximum:
+    if maximum and (not fund["fresh"] or fund["available"] < maximum):
         raise HTTPException(409, "Ждём подтверждения доступного фонда Stars.")
-    if any(costs[k] + maximum > limits[k] for k in costs):
+    if any(costs[k] + (maximum if largest_award is None else largest_award) > limits[k] for k in costs):
         raise HTTPException(409, "Лимит призового фонда исчерпан.")
 
 
@@ -76,10 +77,10 @@ async def redeem_petals(c, uid, key):
     limits = await one(c, "SELECT * FROM budget WHERE id=1 FOR UPDATE")
     cfg = await one(c, "SELECT * FROM wheel_config_versions ORDER BY id DESC LIMIT 1")
     rose = next((p for p in cfg["sectors"] if p["kind"] == "gift" and p.get("gift") == ROSE_GIFT_ID
-                 and p.get("delivery", "telegram") == "telegram"), None)
+                 and p.get("delivery", "telegram") in ("telegram", "manual")), None)
     if not rose:
         raise HTTPException(409, "Розы сейчас нет в фонде. Лепестки сохранены.")
-    await check_fund(c, uid, limits, rose["price"])
+    await check_fund(c, uid, limits, 0 if rose.get("delivery") == "manual" else rose["price"], largest_award=rose["price"])
     item = await one(c, "SELECT qty FROM stock WHERE gift=:g FOR UPDATE", g=ROSE_GIFT_ID)
     if not item or item["qty"] < 1:
         raise HTTPException(409, "Розы закончились. Лепестки сохранены.")
@@ -189,7 +190,8 @@ async def spin(c, uid, key, expected_version=None):
     sectors = rose_wheel(cfg["sectors"])
     gifts = [p for p in sectors if p["kind"] == "gift"]
     if gifts:
-        await check_fund(c, uid, limits, max(p["price"] for p in gifts))
+        bot_cost = max((p["price"] for p in gifts if p.get("delivery") != "manual"), default=0)
+        await check_fund(c, uid, limits, bot_cost, largest_award=max(p["price"] for p in gifts))
     for p in sectors:
         if p["kind"] == "gift":
             item = await one(

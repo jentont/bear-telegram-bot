@@ -102,3 +102,37 @@ def test_gift_exchange_returns_stock_and_credits_once(monkeypatch):
             await game.check_fund(c, uid, limits, 100)
 
     asyncio.run(run())
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="isolated PostgreSQL required")
+def test_account_gifts_on_unfunded_starter_wheel(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from backend import fund, game
+    from backend.db import engine, one
+
+    monkeypatch.setenv("BOT_USERNAME", "RoseDropBot")
+    rose = SimpleNamespace(id=game.ROSE_GIFT_ID, star_count=25, remaining_count=None,
+                           sticker=SimpleNamespace(emoji="🌹"))
+    catalog = SimpleNamespace(get_available_gifts=AsyncMock(return_value=SimpleNamespace(gifts=[rose])))
+    monkeypatch.setattr(fund.cache, "set", AsyncMock(return_value=True))
+
+    async def run():
+        await fund.refresh(catalog)
+        await fund.refresh(catalog)
+        catalog.get_available_gifts.assert_awaited_once()
+        async with engine.begin() as c:
+            cfg = await one(c, "SELECT * FROM wheel_config_versions ORDER BY id DESC LIMIT 1")
+            award = next(p for p in cfg["sectors"] if p.get("gift") == rose.id)
+            assert award["delivery"] == "manual"
+            await one(c, "INSERT INTO users(id,name,active,balance) VALUES(73,'Test',true,1) RETURNING id")
+            monkeypatch.setattr(game.secrets, "randbelow", lambda _: sum(p["weight"] for p in cfg["sectors"][:-1]))
+            win = await game.spin(c, 73, uuid4(), cfg["id"])
+            assert win["prize"]["gift"] == rose.id
+            assert (await game.choose_gift(c, 73, win["id"], "receive"))["status"] == "pending"
+            for _ in range(25):
+                await game.save_result(c, 73, uuid4(), cfg["id"], 0, {"kind": "petal"}, 10)
+            redeemed = await game.redeem_petals(c, 73, uuid4())
+            assert redeemed["prize"]["delivery"] == "manual"
+            assert await game.petal_balance(c, 73) == 0
+
+    asyncio.run(run())

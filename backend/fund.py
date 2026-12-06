@@ -5,9 +5,16 @@ from .db import one, engine, cache
 
 DAILY_LIMIT = 300
 STARTER_GIFTS = (
-    ("5168103777563050263", "Роза", 50),
-    ("5170233102089322756", "Мишка", 20),
-    ("5168043875654172773", "Кубок", 30),
+    ("5168103777563050263", "Роза", 12),
+    ("5170233102089322756", "Мишка", 12),
+    ("5170145012310081615", "Сердце", 10),
+    ("5170250947678437525", "Подарок", 8),
+    ("5170144170496491616", "Торт", 5),
+    ("5170314324215857265", "Букет", 5),
+    ("6028601630662853006", "Шампанское", 4),
+    ("5170690322832818290", "Кольцо", 3),
+    ("5170521118301225164", "Алмаз", 3),
+    ("5168043875654172773", "Кубок", 3),
 )
 
 
@@ -18,22 +25,22 @@ def is_starter_wheel(sectors):
     )
 
 
-async def fill_starter_wheel(c, bot, cfg, limits, balance):
+async def fill_starter_wheel(c, bot, cfg, limits):
     available = {gift.id: gift for gift in (await bot.get_available_gifts()).gifts}
     prizes = []
     for gift_id, title, weight in STARTER_GIFTS:
         gift = available.get(gift_id)
-        if not gift or not 0 < gift.star_count <= min(balance, DAILY_LIMIT):
+        if not gift or not 0 < gift.star_count <= DAILY_LIMIT:
             continue
         maximum_stock = 100000
         quantity = maximum_stock if gift.remaining_count is None else min(maximum_stock, gift.remaining_count)
         if quantity:
             prizes.append((quantity, dict(
                 kind="gift", title=title, weight=weight, gift=gift_id, price=gift.star_count,
-                delivery="telegram", emoji=gift.sticker.emoji or "🎁",
+                delivery="manual", emoji=gift.sticker.emoji or "🎁",
             )))
     if not prizes:
-        logging.info("Rose starter gifts: catalogue has no configured item within the Stars budget")
+        logging.info("Rose starter gifts: catalogue has no configured item within the configured limit")
         return []
     maximum = max(prize["price"] for _, prize in prizes)
     if any(0 < limits[field] < maximum for field in ("monthly", "per_user")):
@@ -64,23 +71,18 @@ async def refresh(bot):
         cfg = await one(
             c, "SELECT id,sectors FROM wheel_config_versions ORDER BY id DESC LIMIT 1"
         )
-        costs = [p["price"] for p in cfg["sectors"] if p["kind"] == "gift"]
+        costs = [p["price"] for p in cfg["sectors"] if p["kind"] == "gift" and p.get("delivery") != "manual"]
         starter = (
             is_starter_wheel(cfg["sectors"])
             and os.environ.get("BOT_USERNAME", "").strip().lstrip("@").lower() == "rosedropbot"
         )
-        if not costs and not starter:
-            return
         if starter:
-            await one(c, "UPDATE budget SET daily=:limit WHERE id=1 AND daily<>:limit RETURNING id",
-                      limit=DAILY_LIMIT)
+            await fill_starter_wheel(c, bot, cfg, limits)
+            return
+        if not costs:
+            return
         start = (await one(c, "SELECT clock_timestamp() AS t"))["t"]
         balance = (await bot.get_my_star_balance()).amount
-        if starter:
-            if balance > 0:
-                costs = await fill_starter_wheel(c, bot, cfg, limits, balance)
-            else:
-                logging.info("Rose starter gifts: the bot has no Stars")
         await one(
             c,
             "UPDATE budget SET stars=:n,checked=:t WHERE id=1 RETURNING id",
