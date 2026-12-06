@@ -120,7 +120,8 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
             : prize.gift === "RoseNft" ? "NFT" : null
           const accent = prize.art === "rose_crazy" ? "rose" : label === "NFT" ? "blue" : label ? "ice" : undefined
           const size = Math.min(isWide ? 43 : 28, 178 * Math.sin(Math.min(180,end-start)*Math.PI/360))
-          const [x,y] = point(mid,106)
+          const crazy = prize.art === "rose_crazy"
+          const [x,y] = point(mid, crazy ? 92 : 106)
           const rotation = mid > 180 ? mid + 90 : mid - 90
           return <g key={slot} data-sector={sector} data-mid={mid}>
             <title>{prize.title}</title>
@@ -128,7 +129,7 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
               stroke="#85858c" strokeOpacity=".56" strokeWidth=".75" fill={paint(accent ?? (empty || isWide && slot%2 ? "graphite" : "steel"))}/>
             <g transform={`translate(${x} ${y}) rotate(${rotation})`}>
               {empty ? <text className="wheel-empty" textAnchor="middle" dominantBaseline="central">Пусто!</text>
-                : label ? <text className={`wheel-accent wheel-accent-${accent}`} textAnchor="middle" dominantBaseline="central">{label}</text>
+                : label ? <text className={`wheel-accent wheel-accent-${accent}`} textLength={crazy ? 62 : undefined} lengthAdjust="spacingAndGlyphs" textAnchor="middle" dominantBaseline="central">{label}</text>
                 : image ? <image href={image} x={-size/2} y={-size/2} width={size} height={size}/>
                 : prize.emoji ? <text textAnchor="middle" dominantBaseline="central" fontSize={size * .8}>{prize.emoji}</text>
                 : <svg x={-size/2} y={-size/2} width={size} height={size} viewBox="0 0 28 28" fill="none" stroke="#fbe0ff"><Ticket x="2" y="2" /></svg>}

@@ -113,3 +113,5 @@ export type Profile = {
   }[];
   wheel: { id: number; sectors: Sector[] };
 };
+
+export type WheelProfile = Omit<Profile, "activities" | "promotions" | "payments" | "theme" | "history" | "tasks">;

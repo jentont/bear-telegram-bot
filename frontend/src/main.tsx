@@ -4,7 +4,7 @@ import { useReducedMotion } from "framer-motion";
 import { GiftRoom } from "./GiftRoom";
 import { Artwork } from "./PrizeDial";
 import { InviteFriend, WheelSheet } from "./WheelSheet";
-import { ApiError, api, login, tg, type Profile, type Sector } from "./api";
+import { ApiError, api, login, tg, type WheelProfile as Profile, type Sector } from "./api";
 import { odds, wheelFaces } from "./giftArt";
 import { WinResult } from "./WinResult";
 import telegramRose from "./assets/gifts/standard_rose.webp";
@@ -21,19 +21,6 @@ const message = (error: unknown) => error instanceof Error ? error.message : Str
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 type Outcome = { id: string; sector: number; sectors: Sector[]; prize: Sector & {amount?: number}; status: string; card?: string };
 type PendingSpin = { key: string; version: number };
-
-function RoseMasthead() {
-  return <header className="rose-masthead">
-    <div className="rose-hero-art" aria-hidden="true">
-      <span className="rose-orbit rose-orbit-back"/>
-      <img src={telegramRose} alt=""/>
-      <span className="rose-orbit rose-orbit-front"/>
-      <span className="rose-glint rose-glint-left">✦</span>
-      <span className="rose-glint rose-glint-right">✦</span>
-    </div>
-    <div className="rose-wordmark">ROSE SPIN</div>
-  </header>;
-}
 
 function pendingKey(profile: Profile) {
   return "rose-spin:pending:" + profile.ref;
@@ -74,7 +61,7 @@ function App() {
   }, []);
 
   async function refresh() {
-    const next = await api<Profile>("me");
+    const next = await api<Profile>("me?view=wheel");
     setProfile(next);
     setSectors(next.wheel.sectors);
     serverOffset.current = Date.parse(next.server_time) - Date.now();
@@ -202,8 +189,8 @@ function App() {
   }
 
   if (!profile) {
-    return <main className="rose-entry">
-      <RoseMasthead/>
+    return <main className="rose-entry wheel-loading">
+      <img src={telegramRose} width="64" height="64" alt=""/>
       <p role="status">{notice || "Открываем колесо…"}</p>
       {notice && <button onClick={boot}>Попробовать ещё раз</button>}
     </main>;

@@ -135,7 +135,7 @@ async def invitation(uid=Depends(auth)):
 
 
 @app.get("/api/me")
-async def me(uid=Depends(auth)):
+async def me(uid=Depends(auth), view: Literal["full", "wheel"] = "full"):
     async with engine.begin() as c:
         u = await one(
             c,
@@ -159,6 +159,19 @@ async def me(uid=Depends(auth)):
         from .paid_spins import PAID_SPIN_PRICE, paid_spins_enabled
 
         u["paid_spin_price"] = PAID_SPIN_PRICE if paid_spins_enabled() else None
+        u["wheel"] = await one(
+            c, "SELECT * FROM wheel_config_versions ORDER BY id DESC LIMIT 1"
+        )
+        u["wheel"]["sectors"] = rose_wheel(u["wheel"]["sectors"])
+        u["petals"] = await petal_balance(c, uid)
+        u["petal_target"] = PETAL_TARGET
+        u["ref"] = referral_url(uid)
+        from .roles import role_of
+
+        u["role"] = await role_of(c, uid)
+        u["admin"] = bool(u["role"])
+        if view == "wheel":
+            return u
         u["theme"] = bool(
             await one(
                 c,
@@ -193,17 +206,6 @@ async def me(uid=Depends(auth)):
             u=uid,
         )
         u["activities"] = await available(c, uid)
-        u["wheel"] = await one(
-            c, "SELECT * FROM wheel_config_versions ORDER BY id DESC LIMIT 1"
-        )
-        u["wheel"]["sectors"] = rose_wheel(u["wheel"]["sectors"])
-        u["petals"] = await petal_balance(c, uid)
-        u["petal_target"] = PETAL_TARGET
-        u["ref"] = referral_url(uid)
-        from .roles import role_of
-
-        u["role"] = await role_of(c, uid)
-        u["admin"] = bool(u["role"])
         u["support"] = os.environ.get("SUPPORT_CONTACT", "/paysupport")
         cfg = (await one(c, "SELECT config FROM win_logs_settings WHERE id=1"))[
             "config"

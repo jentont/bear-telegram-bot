@@ -471,3 +471,19 @@ main.roulette-page .reference-wheel .day-list .selected { color: #7247c2; backgr
   main.roulette-page:has(.gift-room) { padding-inline: 12px; }
   .rose-masthead { min-height: 142px; }
 }
+
+main.wheel-loading {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.wheel-loading p { margin: 0; font: 600 14px/1.5 Manrope, sans-serif; color: #ddd5ec; }
+@media (prefers-reduced-motion: no-preference) {
+  .wheel-loading img { animation: loading-rose 1.2s ease-in-out infinite alternate; }
+  @keyframes loading-rose { to { transform: translateY(-4px); } }
+}
