@@ -2,7 +2,7 @@ from decimal import Decimal
 from datetime import datetime, timezone
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field
-from .main import app, admin, auth, audit
+from .main import admin, app, audit, subscribed_player
 from .db import engine, one
 from .game import credit
 from .economy import forecast
@@ -64,7 +64,7 @@ async def create(p: Promo, uid=Depends(admin)):
 
 
 @app.post("/api/promo/{code}")
-async def activate(code: str, uid=Depends(auth)):
+async def activate(code: str, uid=Depends(subscribed_player)):
     async with engine.begin() as c:
         p = await one(
             c,

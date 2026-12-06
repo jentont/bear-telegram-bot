@@ -40,12 +40,14 @@ async def send_sponsor_offer(message, uid, campaign, rose_message, keyboard):
     return True
 
 
-def register_sponsor_handlers(dp, rose_message, keyboard):
+def register_sponsor_handlers(dp, rose_message, keyboard, has_subscriptions):
     home = {"text": "На главную", "callback_data": "rose:home"}
     bonuses = {"text": "Бонусы спонсоров", "callback_data": "rose:sponsors"}
     page_size = 8
 
     async def show_tasks(message, uid, offset=0):
+        if not await has_subscriptions(message, uid):
+            return
         tasks = await available(uid, offset=offset)
         if not tasks:
             await rose_message(
@@ -80,6 +82,9 @@ def register_sponsor_handlers(dp, rose_message, keyboard):
 
     @dp.callback_query(F.message.chat.type == "private", F.data.regexp(r"^rose:sponsor:[1-9][0-9]{0,17}$"))
     async def sponsor_offer(query):
+        if not await has_subscriptions(query.message, query.from_user.id):
+            await query.answer()
+            return
         tasks = await available(query.from_user.id, task=int(query.data.rsplit(":", 1)[1]))
         if not tasks:
             await query.answer("Задание больше не доступно", show_alert=True)
@@ -89,6 +94,9 @@ def register_sponsor_handlers(dp, rose_message, keyboard):
 
     @dp.callback_query(F.message.chat.type == "private", F.data.regexp(r"^rose:claim:[1-9][0-9]{0,17}$"))
     async def sponsor_claim(query):
+        if not await has_subscriptions(query.message, query.from_user.id):
+            await query.answer()
+            return
         from .bot import member
 
         try:

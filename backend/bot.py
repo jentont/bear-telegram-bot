@@ -5,6 +5,7 @@ import secrets
 from html import escape
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from aiogram import Bot, Dispatcher, F
+from fastapi import HTTPException
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
@@ -22,7 +23,7 @@ from .chat_admin import chat_copy, register_chat_admin
 from .chat_data import register_chat_data
 from .chat_mail import register_chat_mail
 from .game import credit
-from .sponsors import ROSE_NEWS_URL, news_subscription_required
+from .sponsors import ROSE_NEWS_URL, missing_subscriptions, required_channels
 from .paid_spins import register_paid_spin_handlers
 from .rose_media import BUTTON_EMOJI, MATCHES, ROSE_BANNER, ROSE_EMOJI_KEY, load_chat_emoji
 from .referral_attribution import record_start, referral_progress
@@ -96,6 +97,18 @@ def mini_app(section=None):
     return WebAppInfo(url=urlunsplit(url))
 
 
+async def has_subscriptions(message, uid, channels=None):
+    try:
+        missing = await missing_subscriptions(uid, member, channels)
+    except HTTPException as error:
+        await message.answer(error.detail)
+        return False
+    if missing:
+        await menu(message, uid, missing)
+        return False
+    return True
+
+
 async def home(message, uid):
     from .config import current
     from .game import rose_wheel
@@ -144,7 +157,8 @@ async def home(message, uid):
 @dp.callback_query(F.data == "rose:home", F.message.chat.type == "private")
 async def home_callback(query):
     await query.answer()
-    await home(query.message, query.from_user.id)
+    if await has_subscriptions(query.message, query.from_user.id):
+        await home(query.message, query.from_user.id)
 
 
 @dp.message(Command("roseemoji"))
@@ -242,13 +256,17 @@ async def new_challenge(q):
         await challenge(q.message, uid, q.data == "accessible")
 
 
-async def menu(m, uid):
-    async with engine.begin() as c:
-        channels = await rows(
-            c, "SELECT * FROM campaigns WHERE enabled AND mandatory ORDER BY id"
-        )
+async def menu(m, uid, channels=None):
+    if channels is None:
+        async with engine.connect() as c:
+            channels = await required_channels(c)
     official = any(ch["url"].rstrip("/").lower() == ROSE_NEWS_URL for ch in channels)
-    if official:
+    if official and len(channels) > 1:
+        text = (
+            "Подпишись на Rose News и каналы спонсоров ниже. В Rose News публикуем "
+            "обновления колеса и анонсы розыгрышей. После подписки нажми «Проверить подписку»."
+        )
+    elif official:
         text = (
             "Подпишись на Rose News, официальный канал Rose Spin. "
             "Там публикуем новости, обновления колеса и анонсы розыгрышей.\n\n"
@@ -285,11 +303,7 @@ async def start(m):
     if not profile["captcha"]:
         await challenge(m, u.id)
     elif profile["active"]:
-        async with engine.connect() as c:
-            needs_subscription = await news_subscription_required(c, u.id)
-        if needs_subscription:
-            await menu(m, u.id)
-        else:
+        if await has_subscriptions(m, u.id):
             await start_destination(m, u.id, arg)
     else:
         await menu(m, u.id)
@@ -318,6 +332,10 @@ async def member(uid, chat):
 async def verify(q):
     uid = q.from_user.id
     await q.answer()
+    async with engine.connect() as c:
+        channels = await required_channels(c)
+    if not await has_subscriptions(q.message, uid, channels):
+        return
     async with engine.begin() as c:
         u = await one(
             c,
@@ -326,16 +344,11 @@ async def verify(q):
         )
         if not u:
             return
-        for ch in await rows(c, "SELECT * FROM campaigns WHERE mandatory AND enabled"):
-            try:
-                ok = await member(uid, ch["chat"])
-            except Exception:
-                return await q.message.answer("Проверка канала временно недоступна.")
-            if not ok:
-                return await q.message.answer("Нужна подписка на " + ch["title"])
-            from .sponsors import confirm
+        from .sponsors import confirm
 
-            await confirm(c, uid, ch["id"])
+        for ch in channels:
+            if ch["mandatory"]:
+                await confirm(c, uid, ch["id"])
         if not u["active"]:
             await rows(
                 c, "UPDATE users SET active=true WHERE id=:u RETURNING id", u=uid
@@ -354,6 +367,8 @@ async def verify(q):
 
 @dp.message(Command("theme"))
 async def theme(m):
+    if not await has_subscriptions(m, m.from_user.id):
+        return
     await m.answer_invoice(
         title="Полярное сияние",
         description="Постоянная цветовая тема профиля",
@@ -363,7 +378,7 @@ async def theme(m):
     )
 
 
-register_paid_spin_handlers(dp)
+register_paid_spin_handlers(dp, missing_subscriptions, member)
 
 
 @dp.pre_checkout_query()
@@ -380,6 +395,11 @@ async def checkout(q):
         and q.currency == "XTR"
         and q.total_amount == 10
     )
+    if ok:
+        try:
+            ok = not await missing_subscriptions(q.from_user.id, member)
+        except HTTPException:
+            ok = False
     if ok:
         async with engine.begin() as c:
             reserved = await one(
@@ -416,7 +436,7 @@ from .rose_sponsors_bot import register_sponsor_handlers
 register_chat_admin(dp)
 register_chat_data(dp)
 register_chat_mail(dp)
-register_sponsor_handlers(dp, rose_message, keyboard)
+register_sponsor_handlers(dp, rose_message, keyboard, has_subscriptions)
 
 
 @dp.message(F.text)

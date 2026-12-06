@@ -2,7 +2,7 @@ from typing import Literal
 from datetime import datetime, timezone
 from pydantic import BaseModel, Field, model_validator
 from fastapi import Depends, HTTPException
-from .main import app, admin, auth, audit
+from .main import admin, app, audit, subscribed_player
 from .db import engine, one, rows
 from .game import credit
 
@@ -70,7 +70,7 @@ async def available(c, uid):
 
 
 @app.post("/api/activity/{task}")
-async def claim(task: int, uid=Depends(auth)):
+async def claim(task: int, uid=Depends(subscribed_player)):
     async with engine.begin() as c:
         t = await one(
             c,

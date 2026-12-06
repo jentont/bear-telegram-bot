@@ -46,7 +46,7 @@ def register_paid_spin_api(app, auth, bot):
     app.include_router(router)
 
 
-def register_paid_spin_handlers(dp):
+def register_paid_spin_handlers(dp, missing_subscriptions, member):
     @dp.pre_checkout_query(F.invoice_payload.startswith(PREFIX))
     async def checkout(query):
         uid = query.from_user.id
@@ -57,6 +57,11 @@ def register_paid_spin_handlers(dp):
             eligible = await one(
                 c, "SELECT id FROM users WHERE id=:u AND active AND NOT blocked", u=uid,
             )
+        if eligible:
+            try:
+                eligible = not await missing_subscriptions(uid, member)
+            except HTTPException:
+                eligible = False
         if eligible:
             await query.answer(ok=True)
         else:

@@ -14,7 +14,7 @@ from .security import identity
 from .game import PETAL_TARGET, choose_gift, credit, petal_balance, redeem_petals, rose_wheel, spin
 from .referral_attribution import referral_progress
 from .bot import bot, member
-from .sponsors import news_subscription_required
+from .sponsors import missing_subscriptions
 from .win_logs_templates import validate, NORMAL, RARE
 
 app = FastAPI()
@@ -64,9 +64,8 @@ async def auth(authorization: str = Header("")):
 
 
 async def subscribed_player(uid=Depends(auth)):
-    async with engine.connect() as c:
-        if await news_subscription_required(c, uid):
-            raise HTTPException(403, "Подпишись на Rose News и подтверди подписку в боте.")
+    if await missing_subscriptions(uid, member):
+        raise HTTPException(403, "Подпишись на обязательные каналы и подтверди подписку в боте.")
     return uid
 
 
@@ -113,7 +112,7 @@ def referral_url(uid):
 
 
 @app.post("/api/invitation")
-async def invitation(uid=Depends(auth)):
+async def invitation(uid=Depends(subscribed_player)):
     gift = secrets.choice(("bear", "rose"))
     if gift == "bear":
         caption = "🧸 Попробуй выиграть мишку! Крути колесо Rose Spin бесплатно."
@@ -143,7 +142,13 @@ async def invitation(uid=Depends(auth)):
 
 
 @app.get("/api/me")
-async def me(uid=Depends(auth), view: Literal["full", "wheel"] = "full"):
+async def me(uid=Depends(auth), view: Literal["full", "wheel", "admin"] = "full"):
+    try:
+        missing = await missing_subscriptions(uid, member) if view != "admin" else []
+        subscription_error = None
+    except HTTPException as error:
+        missing = []
+        subscription_error = error.detail
     async with engine.begin() as c:
         u = await one(
             c,
@@ -176,10 +181,11 @@ async def me(uid=Depends(auth), view: Literal["full", "wheel"] = "full"):
         u["ref"] = referral_url(uid)
         from .roles import role_of
 
-        u["news_subscription_required"] = await news_subscription_required(c, uid)
+        u["missing_subscriptions"] = [{"title": ch["title"], "url": ch["url"]} for ch in missing]
+        u["subscription_error"] = subscription_error
         u["role"] = await role_of(c, uid)
         u["admin"] = bool(u["role"])
-        if view == "wheel":
+        if view in ("wheel", "admin"):
             return u
         u["theme"] = bool(
             await one(
@@ -238,7 +244,7 @@ async def privacy(private: bool, uid=Depends(auth)):
 
 
 @app.post("/api/daily")
-async def daily(uid=Depends(auth)):
+async def daily(uid=Depends(subscribed_player)):
     today = datetime.now(timezone.utc).date()
     async with engine.begin() as c:
         u = await one(
@@ -266,7 +272,7 @@ async def daily(uid=Depends(auth)):
 
 
 @app.post("/api/petals/redeem/{key}")
-async def petals_redeem(key: UUID, uid=Depends(auth)):
+async def petals_redeem(key: UUID, uid=Depends(subscribed_player)):
     async with engine.begin() as c:
         result = await redeem_petals(c, uid, key)
     return {"status": result["status"]}
@@ -279,7 +285,7 @@ async def gift_decision(key: UUID, action: Literal["receive", "exchange"], uid=D
 
 
 @app.post("/api/task/{task}")
-async def complete(task: int, uid=Depends(auth)):
+async def complete(task: int, uid=Depends(subscribed_player)):
     from .sponsors import claim
 
     await claim(uid, task, member)

@@ -1,17 +1,33 @@
+import asyncio
+
 from fastapi import HTTPException
 from .db import engine, one, rows
-from .game import credit
+from .game import credit, is_rose_bot
 
 ROSE_NEWS_URL = "https://t.me/rose_new"
 
 
-async def news_subscription_required(c, uid):
-    return bool(await one(c, """
-        SELECT id FROM campaigns WHERE mandatory AND enabled
-        AND lower(rtrim(url,'/'))=:url
-        AND NOT EXISTS (SELECT 1 FROM completions WHERE campaign=campaigns.id AND uid=:uid)
-        LIMIT 1
-    """, url=ROSE_NEWS_URL, uid=uid))
+async def required_channels(c):
+    return await rows(c, """
+        SELECT id,title,chat,url,mandatory FROM campaigns
+        WHERE enabled AND (mandatory OR :rose)
+        ORDER BY CASE WHEN lower(rtrim(url,'/'))=:news THEN 0 ELSE 1 END,id
+    """, rose=is_rose_bot(), news=ROSE_NEWS_URL)
+
+
+async def missing_subscriptions(uid, member, channels=None):
+    if channels is None:
+        async with engine.connect() as c:
+            channels = await required_channels(c)
+    chats = dict.fromkeys(ch["chat"] for ch in channels)
+    results = await asyncio.gather(
+        *(asyncio.wait_for(member(uid, chat), 5) for chat in chats),
+        return_exceptions=True,
+    )
+    status = dict(zip(chats, results))
+    if any(isinstance(result, Exception) for result in status.values()):
+        raise HTTPException(503, "Telegram временно не может проверить подписку. Попробуй чуть позже.")
+    return [ch for ch in channels if not status[ch["chat"]]]
 
 
 async def confirm(c, uid, campaign):

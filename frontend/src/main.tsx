@@ -62,7 +62,7 @@ function App() {
   }, []);
 
   async function refresh() {
-    const next = await api<Profile>("me?view=wheel");
+    const next = await api<Profile>(adminPage ? "me?view=admin" : "me?view=wheel");
     setProfile(next);
     setSectors(next.wheel.sectors);
     serverOffset.current = Date.parse(next.server_time) - Date.now();
@@ -199,18 +199,23 @@ function App() {
   if (adminPage) {
     return <AdminPanel profile={profile} refresh={refresh} />;
   }
-  if (profile.news_subscription_required) {
+  if (profile.missing_subscriptions?.length || profile.subscription_error) {
     const verify = profile.ref.split("?")[0] + "?start=news";
     return <main className="rose-entry">
       <img src={telegramRose} width="70" height="70" alt="" />
-      <h1>Подпишись на Rose News</h1>
-      <p>Новости Rose Spin, обновления колеса и анонсы розыгрышей.</p>
-      <p><a className="rose-link" href="https://t.me/rose_new" onClick={event => {
-        if (tg) { event.preventDefault(); tg.openTelegramLink("https://t.me/rose_new"); }
-      }}>Подписаться на канал</a></p>
+      <h1>Подписка для доступа</h1>
+      {profile.subscription_error ? <p role="status">{profile.subscription_error}</p> : <>
+        <p>Подпишись на каналы ниже, чтобы открыть Rose Spin.</p>
+        {profile.missing_subscriptions?.map(({ title, url }, index) => <p key={url + index}>
+          <a className="rose-link" href={url} onClick={event => {
+            if (tg) { event.preventDefault(); tg.openTelegramLink(url); }
+          }}>Подписаться · {title}</a>
+        </p>)}
+      </>}
+      <button onClick={boot}>Проверить подписку</button>
       <p><a className="rose-link" href={verify} onClick={event => {
         if (tg) { event.preventDefault(); tg.openTelegramLink(verify); }
-      }}>Проверить подписку в боте</a></p>
+      }}>Перейти в бот</a></p>
     </main>;
   }
   const left = profile.next_bonus
