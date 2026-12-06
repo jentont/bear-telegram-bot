@@ -7,7 +7,7 @@ async def record(c, spin):
     audiences = []
     if (
         config.get("enabled")
-        and p["kind"] in config.get("kinds", ["gift"])
+        and p["kind"] == "gift"
         and p.get("price", 0) >= config.get("minimum", 0)
         and (not p.get("rare") or config.get("publish_rare", True))
     ):

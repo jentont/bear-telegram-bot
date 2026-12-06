@@ -1,6 +1,7 @@
 from .main import app
 from . import (
     accounts,
+    delivery_account,
     broadcasts,
     config,
     management,

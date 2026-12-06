@@ -103,6 +103,7 @@ export type Profile = {
   theme: boolean;
   ref: string;
   admin: boolean;
+  role: string | null;
   history: { created?:string; id: string; prize: Sector; status: string }[];
   tasks: {
     id: number;

@@ -76,7 +76,7 @@ async def publish():
             """SELECT p.spin,extract(epoch from min(p.due)) AS priority
             FROM win_log_publications p JOIN spins s ON s.id=p.spin
             WHERE p.status='waiting' AND p.due<=now() AND (p.audience='owner' OR
-            (:enabled AND s.status IN ('complete','delivered')))
+            (:enabled AND s.status='delivered' AND s.prize->>'kind'='gift'))
             GROUP BY p.spin ORDER BY priority LIMIT 128""",
             enabled=enabled,
         )
@@ -97,7 +97,7 @@ async def publish():
             """SELECT p.audience,p.channel,p.attempts,s.*,u.name,u.username,u.private
             FROM win_log_publications p JOIN spins s ON s.id=p.spin JOIN users u ON u.id=s.uid
             WHERE p.spin=ANY(CAST(:ids AS uuid[])) AND p.status='waiting' AND p.due<=now() AND (p.audience='owner' OR
-            (:enabled AND s.status IN ('complete','delivered'))) ORDER BY p.due,s.created
+            (:enabled AND s.status='delivered' AND s.prize->>'kind'='gift')) ORDER BY p.due,s.created
             LIMIT 8 FOR UPDATE OF p SKIP LOCKED""",
             enabled=enabled,
             ids=ids,

@@ -298,7 +298,6 @@ async def play(key: UUID, version: int, uid=Depends(auth)):
 class Settings(BaseModel):
     channel: str = Field(default="", max_length=100)
     enabled: bool = False
-    kinds: list[Literal["gift", "empty", "bonus"]] = ["gift"]
     minimum: int = Field(default=0, ge=0)
     owner_threshold: int = Field(default=500, ge=0)
     publish_rare: bool = True

@@ -56,6 +56,16 @@ def test_rare_photo_and_channel_admin(monkeypatch):
                 p='{"kind":"gift","title":"Приз","price":1000,"rare":true,"photo":"real-image-file-id"}',
             )
             await record(c, s)
+            empty = await one(c, """
+                INSERT INTO spins(id,uid,version,prize,chance,status)
+                VALUES(:k,:u,1,'{"kind":"empty","title":"Пусто"}',99,'complete') RETURNING *
+            """, k=uuid4(), u=uid)
+            await record(c, empty)
+            assert not await one(c, "SELECT spin FROM win_log_publications WHERE spin=:s", s=empty["id"])
+            await one(c, """
+                INSERT INTO win_log_publications(spin,audience,channel)
+                VALUES(:s,'public','@test') RETURNING spin
+            """, s=empty["id"])
         await worker.publish()
         await worker.publish()
         public = [
@@ -64,6 +74,8 @@ def test_rare_photo_and_channel_admin(monkeypatch):
             if call.args[0] == "@test"
         ]
         assert len(public) == 1 and "Анонимный участник" in public[0].kwargs["caption"]
+        assert not any(call.args[0] == "@test" and "Пусто" in str(call)
+                       for call in transport.send_message.await_args_list)
         stats = (await api.dashboard(1))["stats"]
         assert stats["highest"] >= 1000 and stats["rare"] >= 1 and stats["posts"] >= 1
         await api.settings(api.Settings(), 1)

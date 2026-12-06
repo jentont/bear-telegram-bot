@@ -1,0 +1,48 @@
+.management-panel {
+  width: min(100%, 620px);
+  margin-inline: auto;
+  padding: 20px 16px max(24px, env(safe-area-inset-bottom));
+  color: #f5f1ff;
+  font: 500 15px/1.5 Manrope, system-ui, sans-serif;
+}
+.management-panel h1 { margin: 8px 0 16px; font-size: 26px; }
+.management-panel h2 { margin: 0 0 12px; font-size: 21px; }
+.management-panel a { color: #d5c0ff; }
+.management-panel nav,
+.management-panel .management-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.management-panel nav { margin-bottom: 12px; }
+.management-panel section {
+  padding: 16px;
+  border: 1px solid #403651;
+  border-radius: 20px;
+  background: #211c2c;
+}
+.management-panel p { margin: 10px 0; color: #dfd4ed; }
+.management-panel label { display: block; margin-block: 10px; }
+.management-panel input:not([type=checkbox]),
+.management-panel textarea,
+.management-panel select {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  color: inherit;
+  background: #15121c;
+  border: 1px solid #625575;
+  border-radius: 10px;
+}
+.management-panel input[type=checkbox] { margin-right: 8px; accent-color: #ad7bf3; }
+.management-panel button {
+  padding: 8px 13px;
+  color: inherit;
+  background: #30263e;
+  border: 1px solid #67547b;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.management-panel button[aria-pressed=true],
+.management-panel form button:first-of-type { background: #7134cb; border-color: #a477e8; }
+.management-panel button:disabled { opacity: .55; cursor: wait; }
+.management-panel details { margin-block: 14px; }
+.management-panel table { display: block; overflow-x: auto; }
+.management-panel .account-state { padding: 10px 12px; background: #30263e; border-radius: 10px; }
+.management-panel .management-awards { margin-top: 12px; }

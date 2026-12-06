@@ -1,12 +1,14 @@
 """Administration in the bot's private Telegram chat."""
 import importlib
 import json
+import os
+from urllib.parse import urljoin
 from decimal import Decimal
 from uuid import UUID, uuid4
 
 from aiogram import F
 from aiogram.filters import Command, Filter
-from aiogram.types import BufferedInputFile, ForceReply, InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import BufferedInputFile, ForceReply, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from fastapi import HTTPException
 from pydantic import ValidationError
 from redis.exceptions import LockError
@@ -63,7 +65,7 @@ FORMS = {
     "gift": ("Подарок Telegram", 'Ответьте JSON. Пример: {"gift":"ID из каталога","title":"Роза","price":25,"quantity":10,"weight":1,"daily":100,"monthly":500,"per_user":25}.', "wheel"),
     "stock": ("Запас подарка", "Ответьте ID подарка и количеством через пробел. Например RoseMystery 5", "wheel"),
     "budget": ("Лимиты Stars", "Ответьте тремя числами через пробел: лимит в день, в месяц, на игрока.", "wheel"),
-    "wins": ("Канал и публикации", 'Ответьте JSON с изменениями. Пример: {"channel":"@channel","enabled":true,"kinds":["gift"],"images":true,"button":true}.', "wins"),
+    "wins": ("Канал и публикации", 'Ответьте JSON с изменениями. Пример: {"channel":"@channel","enabled":true,"images":true,"button":true}.', "wins"),
     "winstext": ("Текст публикации", "Ответьте новым шаблоном. Подстановки: {username}, {name}, {gift_name}, {gift_price}, {chance}, {bot_username}, {date}, {time}, {spin_id}.", "wins"),
     "raretext": ("Текст редкого выигрыша", "Ответьте новым шаблоном. Подстановки доступны те же, что для обычной публикации.", "wins"),
     "retry": ("Повтор публикации", "Ответьте ID вращения и типом публикации через пробел: public или owner.", "wins"),
@@ -485,7 +487,13 @@ async def open_section(message, action, role):
             entries.append(("Управление ролями", "form:role"))
     if action != "home":
         entries.append(BACK)
-    await message.answer(title, reply_markup=buttons(entries))
+    markup = buttons(entries)
+    if action == "home":
+        url = urljoin(os.environ["WEBAPP_URL"], "/admin")
+        markup.inline_keyboard.insert(0, [InlineKeyboardButton(
+            text="Открыть админ-панель", web_app=WebAppInfo(url=url),
+        )])
+    await message.answer(title, reply_markup=markup)
 
 
 async def show_channels(message, page):

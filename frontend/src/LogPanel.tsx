@@ -3,7 +3,6 @@ import { api } from "./api";
 type Config = {
   channel: string;
   enabled: boolean;
-  kinds: string[];
   minimum: number;
   owner_threshold: number;
   publish_rare: boolean;
@@ -91,28 +90,7 @@ export function LogPanel() {
         </label>
       ))}
       <p>Ник виден, когда участник включает его публикацию в мини-приложении.</p>
-      <h3>Что публиковать</h3>
-      {Object.entries({
-        gift: "Подарки",
-        bonus: "Внутренние бонусы",
-        empty: "Пустые результаты",
-      }).map(([k, v]) => (
-        <label key={k}>
-          <input
-            type="checkbox"
-            checked={s.kinds.includes(k)}
-            onChange={(e) =>
-              edit({
-                ...s,
-                kinds: e.target.checked
-                  ? [...s.kinds, k]
-                  : s.kinds.filter((x) => x !== k),
-              })
-            }
-          />
-          {v}
-        </label>
-      ))}
+      <p>В канал попадают только подтверждённые выдачи подарков.</p>
       <label>
         Минимальная стоимость, ⭐
         <input

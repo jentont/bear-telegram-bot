@@ -51,6 +51,18 @@ def test_concurrent_spin_and_publication(monkeypatch):
         for _ in range(6):
             await play(uuid4())
         await worker.publish()
+        worker.bot.send_message.assert_not_awaited()
+        from backend.win_logs_service import record
+
+        async with engine.begin() as c:
+            for _ in range(7):
+                win = await one(c, """
+                    INSERT INTO spins(id,uid,version,prize,chance,status)
+                    VALUES(:k,:u,1,CAST(:prize AS jsonb),0.5,'delivered')
+                    RETURNING *
+                """, k=uuid4(), u=uid, prize='{"kind":"gift","title":"Роза","price":25}')
+                await record(c, win)
+        await worker.publish()
         assert worker.bot.send_message.await_count == 1
         async with engine.begin() as c:
             r = await one(

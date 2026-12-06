@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useReducedMotion } from "framer-motion";
+import { AdminPanel } from "./AdminPanel";
 import { GiftRoom } from "./GiftRoom";
 import { Artwork } from "./PrizeDial";
 import { InviteFriend, WheelSheet } from "./WheelSheet";
@@ -196,11 +197,7 @@ function App() {
     </main>;
   }
   if (adminPage) {
-    return <main className="rose-entry"><h1>Управление Rose Spin</h1>
-      {profile.admin ? <><p>Открой чат с ботом и отправь <strong>/admin</strong>.</p>
-        <a className="rose-link" href={profile.ref.split("?")[0]}>Перейти в чат</a></> : <p>Раздел доступен администраторам.</p>}
-      <a className="rose-link" href="/">Вернуться к колесу</a>
-    </main>;
+    return <AdminPanel profile={profile} refresh={refresh} />;
   }
   const left = profile.next_bonus
     ? Math.max(0, Math.ceil((Date.parse(profile.next_bonus) - now - serverOffset.current) / 1000))
