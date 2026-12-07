@@ -11,7 +11,10 @@ from fastapi import FastAPI, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from .db import cache, engine, one, rows
 from .security import identity
-from .game import PETAL_TARGET, choose_gift, credit, petal_balance, redeem_petals, rose_wheel, spin
+from .game import (
+    PETAL_TARGET, available_spin_boost, boosted_sectors, choose_gift, credit,
+    petal_balance, redeem_petals, rose_wheel, spin,
+)
 from .referral_attribution import referral_progress
 from .bot import bot, member
 from .sponsors import missing_subscriptions
@@ -176,6 +179,9 @@ async def me(uid=Depends(auth), view: Literal["full", "wheel", "admin"] = "full"
             c, "SELECT * FROM wheel_config_versions ORDER BY id DESC LIMIT 1"
         )
         u["wheel"]["sectors"] = rose_wheel(u["wheel"]["sectors"])
+        u["next_spin_boosted"] = bool(u["balance"] and await available_spin_boost(c, uid))
+        if u["next_spin_boosted"]:
+            u["wheel"]["sectors"] = boosted_sectors(u["wheel"]["sectors"])
         u["petals"] = await petal_balance(c, uid)
         u["petal_target"] = PETAL_TARGET
         u["ref"] = referral_url(uid)
@@ -302,6 +308,8 @@ async def play(key: UUID, version: int, uid=Depends(subscribed_player)):
             v=result["version"],
         )
         cfg["sectors"] = rose_wheel(cfg["sectors"])
+        if result["prize"].get("paid_boost"):
+            cfg["sectors"] = boosted_sectors(cfg["sectors"])
     if result["prize"]["kind"] != "empty":
         await cache.lpush("winlogs:wakeup", str(result["id"]))
     from .win_logs_media import result_asset

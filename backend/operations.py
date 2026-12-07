@@ -226,17 +226,25 @@ async def pin(uid=Depends(admin)):
 @app.post("/api/admin/refund/{charge}")
 async def refund(charge: str, uid=Depends(admin)):
     async with engine.begin() as c:
-        p = await one(
-            c,
-            "UPDATE payments SET status='refunding' WHERE charge=:k AND status='paid' RETURNING uid,kind",
-            k=charge,
-        )
+        user = await one(c, """
+            SELECT u.id, u.balance, p.kind FROM payments p JOIN users u ON u.id=p.uid
+            WHERE p.charge=:charge AND p.status='paid' FOR UPDATE OF u
+        """, charge=charge)
+        if not user:
+            raise HTTPException(409, "Проверьте состояние платежа")
+        if user["kind"] == "spin":
+            used = await one(c, "SELECT id FROM ledger WHERE uid=:uid AND reason=:reason",
+                             uid=user["id"], reason=f"spin-boost:{charge}")
+            if used:
+                raise HTTPException(409, "Оплаченный прокрут уже использован")
+            if user["balance"] < 1:
+                raise HTTPException(409, "На балансе участника нет прокрута для возврата")
+        p = await one(c, """
+            UPDATE payments SET status='refunding' WHERE charge=:charge AND status='paid' RETURNING uid
+        """, charge=charge)
         if not p:
             raise HTTPException(409, "Проверьте состояние платежа")
-        if p["kind"] == "spin":
-            user = await one(c, "SELECT balance FROM users WHERE id=:u FOR UPDATE", u=p["uid"])
-            if not user or user["balance"] < 1:
-                raise HTTPException(409, "На балансе участника нет прокрута для возврата")
+        if user["kind"] == "spin":
             await credit(c, p["uid"], -1, f"refund-spin:{charge}")
         await audit(c, uid, "Возврат " + charge)
     await bot.refund_star_payment(p["uid"], charge)

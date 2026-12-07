@@ -92,6 +92,7 @@ export type Profile = {
   channel: string | null;
   balance: number;
   paid_spin_price: number | null;
+  next_spin_boosted?: boolean;
   streak: number;
   petals?: number;
   petal_target?: number;

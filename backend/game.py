@@ -165,6 +165,36 @@ async def credit(c, uid, amount, reason):
         )
 
 
+async def available_spin_boost(c, uid):
+    row = await one(c, """
+        SELECT p.charge FROM ledger l
+        JOIN payments p ON p.charge=substring(l.reason from length('paid-spin-boost:')+1)
+        WHERE l.uid=:uid AND l.reason LIKE 'paid-spin-boost:%' AND p.status='paid'
+        AND NOT EXISTS (
+            SELECT 1 FROM ledger used WHERE used.uid=l.uid AND used.reason='spin-boost:'||p.charge
+        )
+        ORDER BY l.id LIMIT 1
+    """, uid=uid)
+    return row["charge"] if row else None
+
+
+def boosted_sectors(sectors):
+    gift_weight = sum(prize["weight"] for prize in sectors if prize["kind"] == "gift")
+    total = sum(prize["weight"] for prize in sectors)
+    if not gift_weight or gift_weight == total:
+        return sectors
+    ordinary_weight = total - gift_weight
+    target = min(2 * gift_weight, total)
+    # Scale each group proportionally while keeping the draw weights integral.
+    return [
+        {**prize, "weight": prize["weight"] * (
+            target * ordinary_weight if prize["kind"] == "gift" else
+            (total - target) * gift_weight
+        )}
+        for prize in sectors
+    ]
+
+
 async def spin(c, uid, key, expected_version=None):
     await one(c, "SELECT pg_advisory_xact_lock(hashtextextended(:k,0)) AS lock", k=str(key))
     user = await one(
@@ -205,13 +235,16 @@ async def spin(c, uid, key, expected_version=None):
             )
             if not item or item["qty"] < 1:
                 raise HTTPException(409, "Розыгрыш приостановлен до пополнения фонда")
+    boost = await available_spin_boost(c, uid)
+    if boost:
+        sectors = boosted_sectors(sectors)
     total = sum(p["weight"] for p in sectors)
     ticket = secrets.randbelow(total)
     for i, p in enumerate(sectors):
         ticket -= p["weight"]
         if ticket < 0:
             break
-    await credit(c, uid, -1, f"spin:{key}")
+    await credit(c, uid, -1, f"spin-boost:{boost}" if boost else f"spin:{key}")
     if p["kind"] == "bonus":
         await credit(c, uid, p.get("amount", 1), f"bonus:{key}")
     pending = p["kind"] == "gift"
@@ -221,4 +254,6 @@ async def spin(c, uid, key, expected_version=None):
         )
         if is_rose_bot():
             p = {**p, "exchange_spins": max(1, p["price"] * 29 // 100)}
+    if boost:
+        p = {**p, "paid_boost": True}
     return await save_result(c, uid, key, cfg["id"], i, p, 100 * p["weight"] / total)

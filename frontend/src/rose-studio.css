@@ -574,3 +574,16 @@ main.wheel-loading {
   from { opacity: .35; }
   to { opacity: .95; }
 }
+
+.spin-boost-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 23px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f3ebff;
+  color: #6225b4;
+  font-size: 11px;
+  font-weight: 850;
+  white-space: nowrap;
+}

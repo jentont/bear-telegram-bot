@@ -34,7 +34,7 @@ def register_paid_spin_api(app, auth, bot):
         try:
             url = await bot.create_invoice_link(
                 title="Один прокрут Rose Spin",
-                description="После оплаты в балансе появится одна попытка.",
+                description="Одна попытка с удвоенным шансом на подарок, максимум 100%.",
                 payload=f"{PREFIX}{uid}:{uuid4().hex}",
                 currency="XTR",
                 prices=[LabeledPrice(label="Один прокрут", amount=PAID_SPIN_PRICE)],
@@ -81,6 +81,6 @@ def register_paid_spin_handlers(dp, missing_subscriptions, member):
                 k=charge, u=uid, a=PAID_SPIN_PRICE,
             )
             if receipt:
-                await credit(c, uid, 1, f"paid-spin:{charge}")
+                await credit(c, uid, 1, f"paid-spin-boost:{charge}")
         if receipt:
-            await message.answer("Оплата прошла. На балансе +1 прокрут Rose Spin.")
+            await message.answer("Оплата прошла. На балансе +1 прокрут Rose Spin с повышенным шансом.")
