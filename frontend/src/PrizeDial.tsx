@@ -13,7 +13,7 @@ function point(degrees: number, radius: number) {
   return [160 + radius * Math.sin(radians), 160 - radius * Math.cos(radians)]
 }
 
-export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpin}: {sectors: Sector[], angle: number, spinning: boolean, reduced: boolean, interactive: boolean, onSpin?: () => void}) {
+export function PrizeDial({sectors, angle, spinning, reduced, interactive, idle, onSpin}: {sectors: Sector[], angle: number, spinning: boolean, reduced: boolean, interactive: boolean, idle?: boolean, onSpin?: () => void}) {
   const id = useId().replace(/:/g, "")
   const paint = (name: string) => `url(#${id}-${name})`
   const gesture = useRef<{id: number, previous: number, distance: number} | null>(null)
@@ -51,7 +51,9 @@ export function PrizeDial({sectors, angle, spinning, reduced, interactive, onSpi
   const faces = wheelFaces(sectors)
   const isWide = faces.length <= 16
 
-  return <div className={"dial-stage" + (spinning ? " moving" : "")}>
+  const isIdle = idle && !reduced && !spinning && drag === null
+
+  return <div className={"dial-stage" + (spinning ? " moving" : isIdle ? " idle" : "")}>
     <svg className="wheel-sparkles" viewBox="0 0 370 370" aria-hidden="true">
       {[[35,63,3],[85,24,1.9],[143,12,2],[218,20,2.6],[265,15,4],[308,38,2.6],[338,72,3.4],[359,113,2.1],[356,149,4.6],[345,235,1.6],[349,277,3.5],[329,312,2],[291,337,3],[271,348,2.3],[221,354,3.7],[186,364,2],[123,357,2.9],[93,336,4.8],[48,317,5.1],[29,283,2.3],[17,252,3.8],[9,206,1.9],[17,136,2.5],[24,116,1.5],[40,97,3.1]].map(([x,y,r],i)=>
         <path key={i} className={i%3===0 ? "bright" : undefined} transform={`translate(${x} ${y}) rotate(${i%2 ? 22 : -18}) scale(${r})`} d="M0-1 .22-.23 1 0 .22.23 0 1-.22.23-1 0-.22-.23Z"/>

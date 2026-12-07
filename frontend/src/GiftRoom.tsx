@@ -42,7 +42,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
      <button onClick={()=>showInfo("chance")}>Шанс {chance}</button>
      <button onClick={()=>showInfo("friends")}>+{u.referral_reward} {u.referral_reward===1?"спин":"спина"}</button>
    </div></div>
-   <PrizeDial {...{sectors,angle,spinning,reduced}} interactive={!busy} onSpin={canSpin ? roll : undefined}/>
+   <PrizeDial {...{sectors,angle,spinning,reduced}} interactive={!busy} idle={!busy && !recovering && angle === 0 && pick === null && info === null} onSpin={canSpin ? roll : undefined}/>
  </div>
  </div>
  <div className="wheel-details">

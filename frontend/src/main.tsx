@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { CircleDashed } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { AdminPanel } from "./AdminPanel";
 import { GiftRoom } from "./GiftRoom";
@@ -45,6 +46,7 @@ function App() {
   const [profile, setProfile] = useState<Profile>();
   const [sectors, setSectors] = useState<Sector[]>([]);
   const [notice, setNotice] = useState("");
+  const [requiresRegistration, setRequiresRegistration] = useState(false);
   const [busy, setBusy] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [pending, setPending] = useState<PendingSpin | null>(null);
@@ -71,6 +73,7 @@ function App() {
 
   async function boot() {
     setNotice("");
+    setRequiresRegistration(false);
     try {
       await login();
       const next = await refresh();
@@ -81,6 +84,7 @@ function App() {
         setOutcome({...next.award_choice, sector: -1, sectors: next.wheel.sectors});
       }
     } catch (error) {
+      setRequiresRegistration(error instanceof ApiError && error.status === 403);
       setNotice(message(error));
     }
   }
@@ -190,10 +194,13 @@ function App() {
   }
 
   if (!profile) {
+    const botLink = "https://t.me/RoseDropBot?start=wheel";
     return <main className="rose-entry wheel-loading">
       <img src={telegramRose} width="64" height="64" alt=""/>
-      <p role="status">{notice || "Открываем колесо…"}</p>
-      {notice && <button onClick={boot}>Попробовать ещё раз</button>}
+      <p role="status">{requiresRegistration ? "Пройди проверку в боте, чтобы открыть колесо." : notice || "Открываем колесо…"}</p>
+      {requiresRegistration ? <a className="entry-action" href={botLink} onClick={event => {
+        if (tg) { event.preventDefault(); tg.openTelegramLink(botLink); }
+      }}>Перейти в бот</a> : notice && <button className="entry-action" onClick={boot}>Попробовать ещё раз</button>}
     </main>;
   }
   if (adminPage) {
@@ -239,10 +246,19 @@ function App() {
       <p>За каждых {profile.referral_target} подтверждённых друзей начислим ещё {profile.referral_reward} к балансу прокрутов.</p>
       <InviteFriend reference={profile.ref}/>
     </WheelSheet>}
-    {outcome && prize && <WheelSheet label="Результат прокрута" close={() => setOutcome(undefined)} className={wonGift ? "win-sheet" : undefined}>
+    {outcome && prize && <WheelSheet label="Результат прокрута" close={() => setOutcome(undefined)} className={wonGift ? "win-sheet" : prize.kind === "empty" ? "empty-spin-sheet" : undefined}>
       {wonGift ? <WinResult prize={prize} status={outcome.status} card={outcome.card}
         reference={profile.ref} reduced={!!reduced} close={() => setOutcome(undefined)}
-        busy={busy} notice={notice} choose={action => void act(() => chooseAward(action))}/> : <>
+        busy={busy} notice={notice} choose={action => void act(() => chooseAward(action))}/> : prize.kind === "empty" ? <>
+      <div className="empty-spin-heading">
+        <span className="empty-spin-icon" aria-hidden="true"><CircleDashed size={23} strokeWidth={1.7}/></span>
+        <div>
+          <h2>Без приза</h2>
+          <p>Выпал пустой сектор</p>
+        </div>
+      </div>
+      <button className="bears-primary" onClick={() => setOutcome(undefined)}>К колесу</button>
+    </> : <>
       <div className={"showpiece result-art result-" + prize.kind}>
         <Artwork prize={prize} animated={!reduced}/>
       </div>
@@ -250,7 +266,6 @@ function App() {
       <small>Шанс выпадения {odds(prize, outcome.sectors)}</small>
       {prize.kind === "bonus" && <p>На баланс начислено прокрутов: {prize.amount ?? 1}.</p>}
       {prize.kind === "petal" && <p>Лепесток добавлен. Собери {profile.petal_target ?? 25}, чтобы обменять их на розу.</p>}
-      {prize.kind === "empty" && <p>В этот раз колесо остановилось на пустом секторе.</p>}
       <button className="bears-primary" onClick={() => setOutcome(undefined)}>Продолжить</button></>}
     </WheelSheet>}
   </main>;

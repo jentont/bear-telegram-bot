@@ -3,6 +3,8 @@ type TelegramApp = {
   initDataUnsafe?:{user?:{photo_url?:string}};
   ready(): void;
   expand(): void;
+  setHeaderColor?(color: string): void;
+  setBackgroundColor?(color: string): void;
   openTelegramLink(url: string): void;
   isVersionAtLeast?(version: string): boolean;
   shareMessage?(id: string): void;
@@ -57,6 +59,8 @@ export async function api<T>(
 }
 export async function login() {
   if (!tg?.initData) throw Error("Откройте Rose Spin кнопкой в чате бота.");
+  tg.setHeaderColor?.("#141319");
+  tg.setBackgroundColor?.("#141319");
   tg.ready();
   tg.expand();
   token = (await api<{ token: string }>("login", "POST", { data: tg.initData }))
