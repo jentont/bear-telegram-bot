@@ -2,7 +2,7 @@ import {InviteFriend, WheelSheet} from "./WheelSheet"
 import {GiftStrip} from "./GiftStrip"
 import {useEffect,useRef,useState} from "react"
 import {Ticket,RotateCw,Star} from "lucide-react"
-import {tg, type WheelProfile as Profile, type Sector} from "./api"
+import type {WheelProfile as Profile, Sector} from "./api"
 import {PrizeDial,Artwork} from "./PrizeDial"
 import {formatChance,odds,prizeKey,showcaseGifts} from "./giftArt"
 import petalArt from "./assets/gifts/rose_petal.webp"
@@ -78,13 +78,14 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
    {!giftWeight && <p className="wheel-trial">Подарки из галереи пока недоступны для выигрыша.</p>}
  </div>
  <div className="action-line">
-  {canSpin || spinning
-   ? <button className="free-spin" aria-busy={spinning || undefined} disabled={!canSpin} onClick={roll}><RotateCw size={17} aria-hidden="true"/>{spinning?"Вращается…":recovering?"Проверить прокрут":"Крутить!"}</button>
-   : u.paid_spin_price && tg?.openInvoice
-     ? <button className="paid-spin" disabled={busy} onClick={buy}>Прокрут за {u.paid_spin_price} <Star size={16} fill="#ffbf4a" color="#ffbf4a"/></button>
-     : null}
+  {(canSpin || spinning) &&
+    <button className="free-spin" aria-busy={spinning || undefined} disabled={!canSpin} onClick={roll}><RotateCw size={17} aria-hidden="true"/>{spinning?"Вращается…":recovering?"Проверить прокрут":"Крутить!"}</button>}
   {left === 0 && <button className={u.balance || recovering || spinning ? "daily-claim" : "daily-claim daily-claim-primary"} disabled={busy} onClick={claim}>
     <Ticket size={14} aria-hidden="true"/> Забрать ежедневную награду <span>+{dailyReward}</span>
+  </button>}
+  {u.paid_spin_price != null && <button className="paid-spin" disabled={busy || recovering} onClick={buy}
+    aria-label={`Купить прокрут за ${u.paid_spin_price} звёзд`}>
+    Купить прокрут за {u.paid_spin_price} <Star size={16} fill="#ffbf4a" color="#ffbf4a" aria-hidden="true"/>
   </button>}
   <InviteFriend reference={u.ref}/>
  </div>

@@ -108,9 +108,13 @@ function App() {
   }
 
   async function buy() {
-    const open = tg?.openInvoice?.bind(tg);
-    if (!open) throw Error("Открой оплату в Telegram.");
+    if (!tg) throw Error("Открой мини‑апп в Telegram, чтобы купить прокрут.");
     const {url} = await api<{url: string}>("paid-spin", "POST");
+    const open = tg.openInvoice?.bind(tg);
+    if (!open || tg.isVersionAtLeast?.("6.1") === false) {
+      tg.openTelegramLink(url);
+      return;
+    }
     const status = await new Promise<string>(resolve => open(url, resolve));
     if (status === "failed") throw Error("Telegram не подтвердил оплату.");
     if (status === "paid" || status === "pending") {
