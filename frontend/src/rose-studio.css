@@ -173,6 +173,24 @@ main.roulette-page .action-line .bears-primary {
   color: var(--rose-paper);
 }
 
+main.roulette-page .paid-offer .paid-offer-note {
+  margin: 0;
+  color: var(--rose-muted);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+main.roulette-page .reference-wheel .paid-offer button.paid-spin {
+  min-height: 48px;
+  border-color: #514d59;
+}
+main.roulette-page .paid-offer .bears-primary {
+  min-height: 48px;
+  border: 0;
+  background: var(--rose-button);
+  color: #fff;
+}
+
 main.roulette-page .prize-gallery {
   margin: 10px 0 11px;
 }

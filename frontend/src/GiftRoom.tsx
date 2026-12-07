@@ -9,6 +9,7 @@ import petalArt from "./assets/gifts/rose_petal.webp"
 
 export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,streakExpired,roll,claim,buy,exchangePending,redeem}:{u:Profile;sectors:Sector[];angle:number;busy:boolean;reduced:boolean;spinning:boolean;recovering:boolean;left:number;streakExpired:boolean;roll:()=>void;claim:()=>void;buy:()=>void;exchangePending:boolean;redeem:()=>void}){
  const canSpin = !busy && (u.balance > 0 || recovering)
+ const showPaidOffer = u.balance === 0 && left > 0 && !recovering && !spinning && u.paid_spin_price != null
  const [pick,select]=useState<number|null>(null)
  const [info,showInfo]=useState<"chance"|"friends"|"petals"|null>(null)
  const dayList=useRef<HTMLDivElement>(null)
@@ -77,16 +78,19 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
    </GiftStrip>
    {!giftWeight && <p className="wheel-trial">Подарки из галереи пока недоступны для выигрыша.</p>}
  </div>
- <div className="action-line">
+ <div className={showPaidOffer ? "action-line paid-offer" : "action-line"}>
   {(canSpin || spinning) &&
     <button className="free-spin" aria-busy={spinning || undefined} disabled={!canSpin} onClick={roll}><RotateCw size={17} aria-hidden="true"/>{spinning?"Вращается…":recovering?"Проверить прокрут":"Крутить!"}</button>}
   {left === 0 && <button className={u.balance || recovering || spinning ? "daily-claim" : "daily-claim daily-claim-primary"} disabled={busy} onClick={claim}>
     <Ticket size={14} aria-hidden="true"/> Забрать ежедневную награду <span>+{dailyReward}</span>
   </button>}
-  {u.paid_spin_price != null && <button className="paid-spin" disabled={busy || recovering} onClick={buy}
-    aria-label={`Купить прокрут за ${u.paid_spin_price} звёзд`}>
-    Купить прокрут за {u.paid_spin_price} <Star size={16} fill="#ffbf4a" color="#ffbf4a" aria-hidden="true"/>
-  </button>}
+  {showPaidOffer && <>
+    <p className="paid-offer-note">Бесплатные прокруты закончились</p>
+    <button className="paid-spin" disabled={busy} onClick={buy}
+      aria-label={`Крутить за ${u.paid_spin_price} звёзд`}>
+      Крутить за {u.paid_spin_price} <Star size={17} fill="#ffbf4a" color="#ffbf4a" aria-hidden="true"/>
+    </button>
+  </>}
   <InviteFriend reference={u.ref}/>
  </div>
  {demo&&<p className="wheel-trial">Пробные прокрутки без выдачи подарков</p>}
