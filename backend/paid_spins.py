@@ -7,7 +7,7 @@ from aiogram.types import LabeledPrice
 from fastapi import APIRouter, Depends, HTTPException
 
 from .db import engine, one
-from .game import credit
+from .game import credit, is_rose_bot
 
 router = APIRouter()
 PAID_SPIN_PRICE = 10
@@ -15,7 +15,7 @@ PREFIX = "rose-spin:"
 
 
 def paid_spins_enabled():
-    return os.getenv("PAID_CHANCE_MODE_ENABLED", "true").strip().lower() == "true"
+    return is_rose_bot() or os.getenv("PAID_CHANCE_MODE_ENABLED", "true").strip().lower() == "true"
 
 
 def valid_payment(payment, uid):
