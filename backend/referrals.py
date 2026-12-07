@@ -3,6 +3,7 @@ from .db import one, rows, engine
 from .game import credit
 from .main import app, auth, audit
 from .roles import authorize
+from .rose_media import friend_count
 from .config import current
 
 
@@ -18,15 +19,21 @@ async def reward(c, inviter, settings):
         await credit(c, inviter, settings.referral_reward, f"ref:{n}")
     if n in settings.milestones:
         await credit(c, inviter, settings.milestones[n], f"milestone:{n}")
+    return n
 
 
 async def confirm_reward(c, uid, inviter, settings):
-    await reward(c, inviter, settings)
+    count = await reward(c, inviter, settings)
+    body = (
+        "🌹 Приглашение засчитано · +1 друг.\n"
+        "Твой друг подписался на обязательные каналы и сделал первый прокрут.\n\n"
+        f"Всего: {friend_count(count)}."
+    )
     await one(c, """
-        INSERT INTO user_alerts(uid,event,body)
-        VALUES(:inviter,:event,'🌹 Приглашение засчитано. Твой друг подписался на обязательные каналы и сделал первый прокрут.')
+        INSERT INTO user_alerts(uid,event,body,referral_count)
+        VALUES(:inviter,:event,:body,:count)
         ON CONFLICT DO NOTHING RETURNING id
-    """, inviter=inviter, event=f"referral-confirmed:{uid}")
+    """, inviter=inviter, event=f"referral-confirmed:{uid}", body=body, count=count)
 
 
 async def qualify(c, uid, inviter, settings):

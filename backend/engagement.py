@@ -3,10 +3,11 @@ from decimal import Decimal
 from typing import Literal
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field
-from aiogram.exceptions import TelegramRetryAfter, TelegramForbiddenError
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
 from .db import engine, one, rows
 from .main import app, auth, admin, audit
 from .bot import bot, member
+from .rose_media import referral_banner
 
 
 async def alert(c, uid, event, body):
@@ -55,7 +56,13 @@ async def notify():
         )
     delay = 0
     try:
-        await bot.send_message(a["uid"], a["body"])
+        if a["referral_count"]:
+            try:
+                await bot.send_photo(a["uid"], referral_banner(a["referral_count"]), caption=a["body"])
+            except (OSError, TelegramBadRequest):
+                await bot.send_message(a["uid"], a["body"])
+        else:
+            await bot.send_message(a["uid"], a["body"])
         status = "sent"
     except TelegramRetryAfter as e:
         status, delay = "waiting", e.retry_after

@@ -16,11 +16,13 @@ def test_registration_captcha_referral_and_membership(monkeypatch):
     monkeypatch.setenv("WEBAPP_URL", "https://example.org")
     from backend import bot as h
     from backend.db import engine, one
-    from backend import game
+    from backend import engagement, game
 
     monkeypatch.setattr(h, "cache", AsyncMock())
     monkeypatch.setattr(h, "member", AsyncMock(return_value=True))
     monkeypatch.setattr(game.secrets, "randbelow", lambda _: 0)
+    transport = AsyncMock()
+    monkeypatch.setattr(engagement, "bot", transport)
     h.cache.exists.return_value = 0
     base = uuid4().int % 10**12 + 100
 
@@ -83,6 +85,14 @@ def test_registration_captcha_referral_and_membership(monkeypatch):
                 "UPDATE campaigns SET enabled=false WHERE id=:i RETURNING id",
                 i=campaign["id"],
             )
+        for _ in range(3):
+            await engagement.notify()
+        photos = transport.send_photo.await_args_list
+        assert [call.args[0] for call in photos] == [base] * 3
+        assert [call.kwargs["caption"].splitlines()[-1] for call in photos] == [
+            "Всего: 1 друг.", "Всего: 2 друга.", "Всего: 3 друга.",
+        ]
+        assert all("+1 друг" in call.kwargs["caption"] and call.args[1].data for call in photos)
         await engine.dispose()
 
     asyncio.run(run())

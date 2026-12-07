@@ -5,6 +5,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend backend
 COPY frontend/src/assets/gifts/ backend/assets/payout-gifts/
+COPY frontend/src/assets/Manrope.ttf backend/assets/Manrope.ttf
 COPY migrations migrations
 COPY alembic.ini .
 CMD ["uvicorn", "backend.server:app", "--host", "0.0.0.0", "--port", "8000"]
