@@ -20,6 +20,15 @@ async def reward(c, inviter, settings):
         await credit(c, inviter, settings.milestones[n], f"milestone:{n}")
 
 
+async def confirm_reward(c, uid, inviter, settings):
+    await reward(c, inviter, settings)
+    await one(c, """
+        INSERT INTO user_alerts(uid,event,body)
+        VALUES(:inviter,:event,'🌹 Приглашение засчитано. Твой друг подписался на обязательные каналы и сделал первый прокрут.')
+        ON CONFLICT DO NOTHING RETURNING id
+    """, inviter=inviter, event=f"referral-confirmed:{uid}")
+
+
 async def qualify(c, uid, inviter, settings):
     account = await one(c, "SELECT active,blocked FROM users WHERE id=:u FOR UPDATE", u=inviter)
     if not account or not account["active"] or account["blocked"] or uid == inviter:
@@ -40,7 +49,7 @@ async def qualify(c, uid, inviter, settings):
         s=status,
     )
     if saved and status == "confirmed":
-        await reward(c, inviter, settings)
+        await confirm_reward(c, uid, inviter, settings)
     elif saved:
         await one(
             c,
@@ -90,6 +99,6 @@ async def review(user_id: int, approve: bool, uid=Depends(auth)):
             u=user_id,
         )
         if approve:
-            await reward(c, r["inviter"], await current(c))
+            await confirm_reward(c, user_id, r["inviter"], await current(c))
         await audit(c, uid, f"Модерация приглашения {user_id}: {approve}")
         return {"approved": approve}

@@ -15,7 +15,7 @@ PREFIX = "rose-spin:"
 
 
 def paid_spins_enabled():
-    return os.getenv("PAID_CHANCE_MODE_ENABLED", "false").lower() == "true"
+    return os.getenv("PAID_CHANCE_MODE_ENABLED", "true").strip().lower() == "true"
 
 
 def valid_payment(payment, uid):

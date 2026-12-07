@@ -181,6 +181,12 @@ async def spin(c, uid, key, expected_version=None):
         return previous
     if user["balance"] < 1:
         raise HTTPException(409, "Попытки закончились")
+    if user["inviter"] and not await one(c, "SELECT uid FROM referrals WHERE uid=:u", u=uid):
+        from .config import current
+        from .referrals import qualify
+
+        # This is part of the spin transaction. A rejected spin rolls it back.
+        await qualify(c, uid, user["inviter"], await current(c))
     limits = await one(c, "SELECT * FROM budget WHERE id=1 FOR UPDATE")
     cfg = await one(c, "SELECT * FROM wheel_config_versions ORDER BY id DESC LIMIT 1")
     if expected_version is not None and cfg["id"] != expected_version:

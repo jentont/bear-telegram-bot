@@ -16,9 +16,11 @@ def test_registration_captcha_referral_and_membership(monkeypatch):
     monkeypatch.setenv("WEBAPP_URL", "https://example.org")
     from backend import bot as h
     from backend.db import engine, one
+    from backend import game
 
     monkeypatch.setattr(h, "cache", AsyncMock())
     monkeypatch.setattr(h, "member", AsyncMock(return_value=True))
+    monkeypatch.setattr(game.secrets, "randbelow", lambda _: 0)
     h.cache.exists.return_value = 0
     base = uuid4().int % 10**12 + 100
 
@@ -57,6 +59,12 @@ def test_registration_captcha_referral_and_membership(monkeypatch):
             h.member.return_value = True
             await h.verify(q)
             await h.verify(q)
+            async with engine.begin() as c:
+                assert not await one(c, "SELECT uid FROM referrals WHERE uid=:u", u=uid)
+                key = uuid4()
+                await game.spin(c, uid, key)
+                await game.spin(c, uid, key)
+                assert await one(c, "SELECT uid FROM referrals WHERE uid=:u AND status='confirmed'", u=uid)
         async with engine.begin() as c:
             assert (await one(c, "SELECT balance FROM users WHERE id=:u", u=base))[
                 "balance"
@@ -65,7 +73,11 @@ def test_registration_captcha_referral_and_membership(monkeypatch):
                 await one(
                     c, "SELECT sum(balance) AS b FROM users WHERE inviter=:u", u=base
                 )
-            )["b"] == 3
+            )["b"] == 0
+            assert (await one(c, """
+                SELECT count(*) AS n FROM user_alerts
+                WHERE uid=:u AND event LIKE 'referral-confirmed:%'
+            """, u=base))["n"] == 3
             await one(
                 c,
                 "UPDATE campaigns SET enabled=false WHERE id=:i RETURNING id",

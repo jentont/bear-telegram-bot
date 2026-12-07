@@ -131,6 +131,7 @@ async def home(message, uid):
     display = format_chance(chance)
     intro = (
         "Открывай колесо, забирай ежедневные прокруты и приглашай друзей. "
+        "Друг засчитывается после подписки на обязательные каналы и первого прокрута. "
         f"За каждые {settings.referral_target} подтверждённых приглашений "
         f"начисляем +{settings.referral_reward} к балансу."
     )
@@ -358,10 +359,6 @@ async def verify(q):
             settings = await current(c)
             if settings.welcome:
                 await credit(c, uid, settings.welcome, "welcome")
-            if u["inviter"]:
-                from .referrals import qualify
-
-                await qualify(c, uid, u["inviter"], settings)
     await start_destination(q.message, uid, u["source"] if not u["active"] else "")
 
 

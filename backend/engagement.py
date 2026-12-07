@@ -43,7 +43,8 @@ async def notify():
         a = await one(
             c,
             """SELECT a.* FROM user_alerts a JOIN users u ON u.id=a.uid WHERE a.status='waiting' AND a.due<=now()
-            AND u.reminders AND NOT u.blocked ORDER BY a.id LIMIT 1 FOR UPDATE OF a SKIP LOCKED""",
+            AND (u.reminders OR a.event LIKE 'referral-confirmed:%')
+            AND NOT u.blocked ORDER BY a.id LIMIT 1 FOR UPDATE OF a SKIP LOCKED""",
         )
         if not a:
             return
