@@ -1,7 +1,7 @@
 import {InviteFriend, WheelSheet} from "./WheelSheet"
 import {GiftStrip} from "./GiftStrip"
 import {useEffect,useRef,useState} from "react"
-import {Ticket,RotateCw,Star} from "lucide-react"
+import {Ticket,RotateCw,Star,Menu,UsersRound,ChartNoAxesColumn} from "lucide-react"
 import type {WheelProfile as Profile, Sector} from "./api"
 import {PrizeDial,Artwork} from "./PrizeDial"
 import {formatChance,odds,prizeKey,showcaseGifts} from "./giftArt"
@@ -11,7 +11,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
  const canSpin = !busy && (u.balance > 0 || recovering)
  const showPaidOffer = u.balance === 0 && left > 0 && !recovering && !spinning && u.paid_spin_price != null
  const [pick,select]=useState<string|null>(null)
- const [info,showInfo]=useState<"chance"|"friends"|"petals"|null>(null)
+ const [info,showInfo]=useState<"menu"|"chance"|"friends"|"petals"|null>(null)
  const dayList=useRef<HTMLDivElement>(null)
  const total=sectors.reduce((sum,s)=>sum+s.weight,0)
  const giftWeight=sectors.reduce((sum,s)=>sum+((s.kind==="gift"||s.kind==="demo")?s.weight:0),0)
@@ -33,55 +33,22 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
  useEffect(()=>{
    const strip = dayList.current
    const selected = strip?.querySelector<HTMLElement>(".selected")
-   if (strip && selected) strip.scrollLeft = selected.offsetLeft - strip.clientWidth / 3
- }, [activeDay])
+   if (strip && selected) strip.scrollLeft = selected.offsetLeft + selected.offsetWidth > strip.clientWidth ? selected.offsetLeft - strip.clientWidth / 3 : 0
+ }, [activeDay,info])
  return <div className="gift-room reference-wheel">
  <div className="wheel-play">
- <div className="room-title"><h1>Крути колесо</h1><p>{giftWeight ? "И выигрывай подарки бесплатно" : "Доступны бесплатные прокруты"}</p>
+ <div className="spin-header">
+   <span><Ticket size={18}/> Прокруты · {u.balance}</span>
+   <button onClick={()=>showInfo("menu")}><Menu size={18}/>Меню</button>
  </div>
  <div className="dial-field">
-   <div className="wheel-tools"><button className="wheel-balance" onClick={()=>showInfo("petals")} aria-label={`Лепестки: ${petals} из ${petalTarget}`}><img src={petalArt} alt=""/> {petals}/{petalTarget}</button><div>
-     <button onClick={()=>showInfo("chance")}>Шанс {chance}</button>
-     <button onClick={()=>showInfo("friends")}>+{u.referral_reward} {u.referral_reward===1?"спин":"спина"}</button>
-   </div></div>
    <PrizeDial {...{sectors,angle,spinning,reduced}} interactive={!busy} idle={!busy && !recovering && angle === 0 && pick === null && info === null} onSpin={canSpin ? roll : undefined}/>
  </div>
  </div>
  <div className="wheel-details">
- <div className="streak-line">
-   <div className="line-heading"><h2>Серия</h2></div>
-   <div className="day-list" ref={dayList} tabIndex={0} aria-label="Дни серии">
-     {Array.from({length:21},(_,index)=>{
-       const day=index+1
-       const reward=schedule[(streak-activeDay+index) % schedule.length]
-       return <span key={day} className={day===activeDay ? "selected" : undefined} aria-current={day===activeDay ? "step" : undefined}>
-         {day} день{reward>1 && <small>+{reward} <Ticket size={11} aria-hidden="true"/></small>}
-       </span>
-     })}
-   </div>
- </div>
- <div className="prize-gallery" role="region" aria-labelledby="prize-strip-title">
-   <div className="line-heading"><h2 id="prize-strip-title">Возможные призы</h2></div>
-   <GiftStrip>
-     {gifts.map(gift => (
-       <button className="gift-card" key={prizeKey(gift)} aria-label={gift.title} title={gift.title} onClick={() => select(prizeKey(gift))}>
-         <span className="gift-layer" aria-hidden="true">
-           {gift.gift === "RosePremium3" ? (
-             <span className="gift-tile gift-tile-premium"><Star fill="currentColor" strokeLinejoin="round"/></span>
-           ) : gift.gift === "RoseMystery" ? (
-             <span className="gift-tile gift-tile-mystery">?</span>
-           ) : (
-             <Artwork prize={gift}/>
-           )}
-         </span>
-       </button>
-     ))}
-   </GiftStrip>
-   {!giftWeight && <p className="wheel-trial">Подарки из галереи пока недоступны для выигрыша.</p>}
- </div>
  <div className={showPaidOffer ? "action-line paid-offer" : "action-line"}>
-  {(canSpin || spinning) &&
-    <button className="free-spin" aria-busy={spinning || undefined} disabled={!canSpin} onClick={roll}><RotateCw size={17} aria-hidden="true"/>{spinning?"Вращается…":recovering?"Проверить прокрут":"Крутить!"}{u.next_spin_boosted && !spinning && !recovering && <span className="spin-boost-badge">шанс ×2</span>}</button>}
+  {(u.balance > 0 || recovering || spinning) &&
+    <button className="free-spin" aria-busy={spinning || undefined} disabled={!canSpin} onClick={roll}><RotateCw size={17} aria-hidden="true"/>{spinning?"Вращается…":recovering?"Проверить прокрут":"Крутить колесо"}{u.next_spin_boosted && !spinning && !recovering && <span className="spin-boost-badge">шанс ×2</span>}</button>}
   {left === 0 && <button className={u.balance || recovering || spinning ? "daily-claim" : "daily-claim daily-claim-primary"} disabled={busy} onClick={claim}>
     <Ticket size={14} aria-hidden="true"/> Забрать ежедневную награду <span>+{dailyReward}</span>
   </button>}
@@ -94,9 +61,48 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
     </button>
   </>}
   <InviteFriend reference={u.ref}/>
+  {!giftWeight && <p className="wheel-trial">Подарки пока недоступны для выигрыша</p>}
  </div>
  {demo&&<p className="wheel-trial">Пробные прокрутки без выдачи подарков</p>}
  </div>
+ {info==="menu"&&<WheelSheet label="Меню" className="menu-sheet" close={()=>showInfo(null)}>
+ <div role="group" className="spin-menu" aria-label="Меню колеса">
+   <button onClick={()=>showInfo("petals")}><img src={petalArt} alt=""/> {petals}/{petalTarget}<small>Лепестки</small></button>
+   <button onClick={()=>showInfo("chance")}><ChartNoAxesColumn size={17}/>{chance}<small>Шанс на приз</small></button>
+   <button onClick={()=>showInfo("friends")}><UsersRound size={17}/>{u.friends}<small>Друзья</small></button>
+ </div>
+ <div className="streak-line">
+   <div className="line-heading"><h2>Серия дней</h2></div>
+   <div className="day-list" ref={dayList} tabIndex={0} aria-label="Дни серии">
+     {Array.from({length:21},(_,index)=>{
+       const day=index+1
+       const reward=schedule[(streak-activeDay+index) % schedule.length]
+       return <span key={day} className={day===activeDay ? "selected" : undefined} aria-current={day===activeDay ? "step" : undefined}>
+         {day} день{reward>1 && <small>+{reward} <Ticket size={11} aria-hidden="true"/></small>}
+       </span>
+     })}
+   </div>
+ </div>
+ <div className="prize-gallery" role="region" aria-labelledby="prize-strip-title">
+   <div className="line-heading"><h2 id="prize-strip-title">Подарки</h2></div>
+   <GiftStrip>
+     {gifts.map(gift => (
+       <button className="gift-card" key={prizeKey(gift)} aria-label={gift.title} title={gift.title} onClick={() => {showInfo(null);select(prizeKey(gift))}}>
+         <span className="gift-layer" aria-hidden="true">
+           {gift.gift === "RosePremium3" ? (
+             <span className="gift-tile gift-tile-premium"><Star fill="currentColor" strokeLinejoin="round"/></span>
+           ) : gift.gift === "RoseMystery" ? (
+             <span className="gift-tile gift-tile-mystery">?</span>
+           ) : (
+             <Artwork prize={gift}/>
+           )}
+         </span>
+       </button>
+     ))}
+   </GiftStrip>
+
+ </div>
+ </WheelSheet>}
  {info==="petals"&&<WheelSheet label="Лепестки розы" close={()=>showInfo(null)} className="petal-sheet">
   <div className="petal-stage" aria-hidden="true"><img src={petalArt} alt=""/></div>
   <h2>Лепестки розы</h2>
@@ -109,7 +115,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
     {exchangePending ? "Проверить обмен" : "Обменять на розу"}
   </button>}
  </WheelSheet>}
- {info&&info!=="petals"&&<WheelSheet label="Правила рулетки" close={()=>showInfo(null)}>
+ {info&&info!=="menu"&&info!=="petals"&&<WheelSheet label="Правила рулетки" close={()=>showInfo(null)}>
   <h2 className="sheet-figure">{info==="chance"?chance:`+${u.referral_reward}`}</h2>
   <strong>{info==="chance"?"Твой шанс на подарок":`Прокруты за каждых ${u.referral_target} друзей`}</strong>
   <p>{info==="chance"?"Текущий шанс по таблице рулетки. Шансы отдельных подарков можно посмотреть в галерее.":`Подтверждено: ${u.friends}. В ожидании: ${u.friends_pending}. До бонуса осталось: ${u.referral_target-u.friends%u.referral_target}.`}</p>

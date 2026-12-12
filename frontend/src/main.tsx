@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { CircleDashed } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { AdminPanel } from "./AdminPanel";
 import { GiftRoom } from "./GiftRoom";
-import { Artwork } from "./PrizeDial";
+import { Artwork, Plane } from "./PrizeDial";
 import { InviteFriend, WheelSheet } from "./WheelSheet";
 import { ApiError, api, login, tg, type WheelProfile as Profile, type Sector } from "./api";
 import { odds, wheelFaces } from "./giftArt";
@@ -254,13 +253,14 @@ function App() {
       {wonGift ? <WinResult prize={prize} status={outcome.status} card={outcome.card}
         reference={profile.ref} reduced={!!reduced} close={() => setOutcome(undefined)}
         busy={busy} notice={notice} choose={action => void act(() => chooseAward(action))}/> : prize.kind === "empty" ? <>
-      <div className="empty-spin-heading">
-        <span className="empty-spin-icon" aria-hidden="true"><CircleDashed size={23} strokeWidth={1.7}/></span>
-        <div>
-          <h2>Без приза</h2>
-          <p>Выпал пустой сектор</p>
-        </div>
+      <div className="flight" aria-hidden="true">
+        <svg viewBox="0 0 300 100">
+          <path d="M4 81C92 106 124 4 77 30S90 108 151 50" fill="none" stroke="#88cdff" strokeWidth="2" strokeDasharray="4 6" strokeLinecap="round"/>
+        </svg>
+        <div><Plane size={56}/></div>
       </div>
+      <h2>Без приза</h2>
+      <p>{busy ? "Обновляем баланс…" : `Осталось прокрутов · ${profile.balance}`}</p>
       <button className="bears-primary" onClick={() => setOutcome(undefined)}>К колесу</button>
     </> : <>
       <div className={"showpiece result-art result-" + prize.kind}>
