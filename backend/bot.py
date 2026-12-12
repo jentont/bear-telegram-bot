@@ -130,28 +130,28 @@ async def home(message, uid):
     chance = 100 * sum(p["weight"] for p in sectors if p["kind"] == "gift") / total if total else 0
     display = format_chance(chance)
     intro = (
-        "Открывай колесо, забирай ежедневные прокруты и приглашай друзей. "
-        "Друг засчитывается после подписки на обязательные каналы и первого прокрута. "
+        "Забирай ежедневные прокруты и выигрывай подарки Telegram.\n\n"
+        "Друг засчитывается после подписки на каналы и первого прокрута. "
         f"За каждые {settings.referral_target} подтверждённых приглашений "
         f"начисляем +{settings.referral_reward} к балансу."
     )
     caption = (
-        "<b>Добро пожаловать в Rose Spin</b>\n\n"
+        "<b>Rose Spin</b>\n\n"
         + escape(await chat_copy("home", intro)) + "\n\n"
-        f"<blockquote>Прокрутов на балансе: {profile['balance']}\n"
-        f"Подтверждено друзей: {progress['friends']} · в ожидании: {progress['friends_pending']}\n"
+        f"<blockquote>Прокруты: {profile['balance']}\n"
+        f"Друзья: {progress['friends']} · в ожидании: {progress['friends_pending']}\n"
         f"Шанс на подарок: {display}%\n"
         f"Серия дней: {profile['streak']}</blockquote>"
     )
     buttons = [
-        dict(text="🎡 Открыть колесо", web_app=mini_app(), style="primary"),
         dict(text="🤝 Пригласить друга", style="success", web_app=mini_app("invite")),
+        dict(text="🎡 Открыть колесо", web_app=mini_app(), style="primary"),
     ]
     if await available(uid):
         buttons.append(dict(text="🎁 Бонусы от спонсоров", callback_data="rose:sponsors"))
     channel = logs["config"].get("channel", "")
     if channel.startswith("@"):
-        buttons.append(dict(text="🏆 Лента результатов", url="https://t.me/" + channel[1:]))
+        buttons.append(dict(text="🏆 Выигрыши в реальном времени", url="https://t.me/" + channel[1:]))
     await rose_message(message, caption, keyboard(buttons), banner=ROSE_BANNER, formatted=True)
 
 
