@@ -65,17 +65,21 @@ def test_wheel_and_server_sector(viewport):
 
         page.route("**/api/**", mock)
         page.goto(os.environ["QA_WEB_URL"])
+        page.get_by_role("navigation").get_by_text("Подарки").click()
+        page.locator(".catalog button").first.click()
+        page.get_by_role("button", name="К подаркам").click()
+        page.get_by_role("navigation").get_by_text("Друзья").click()
+        assert page.get_by_text("Подтверждено").is_visible()
+        page.get_by_role("navigation").get_by_text("Главная").click()
+        page.locator(".feature").click()
         page.locator(".dial").wait_for()
         assert page.locator("[data-sector]").count() == 24
         assert page.get_by_role("heading", name="Крути колесо").is_visible()
         assert page.get_by_role("heading", name="Возможные призы").is_visible()
         assert page.get_by_role("heading", name="Серия").is_visible()
-        assert page.get_by_role("button", name="Крутить!").is_visible()
-        assert page.locator("nav").count() == 0
+        assert page.get_by_role("button", name="Крутить · 1").is_visible()
+        assert page.get_by_role("navigation").is_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        wheel = page.locator(".dial").bounding_box()
-        privacy = page.locator(".payout-privacy").bounding_box()
-        assert privacy["y"] > wheel["y"] + wheel["height"]
         targets = [7] if viewport[0] == 390 else range(len(sectors))
         for target in targets:
             prize = sectors[target]
@@ -102,11 +106,11 @@ def test_wheel_and_server_sector(viewport):
                     ]:
                         cdp.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
             else:
-                page.get_by_role("button", name="Крутить!").click()
+                page.get_by_role("button", name="Крутить · 1").click()
             if viewport[0] == 390:
                 page.wait_for_function("""() => document.querySelector("[data-wheel-rotor]").getAnimations().length > 0""")
             dialog = page.get_by_role("dialog")
-            heading = prize["title"]
+            heading = "Поздравляем!" if target else prize["title"]
             dialog.get_by_role("heading", name=heading, exact=True).wait_for()
             mid = float(page.locator(f'[data-sector="{target}"]').first.get_attribute("data-mid"))
             angle = page.locator("[data-wheel-rotor]").evaluate("""
@@ -116,6 +120,6 @@ def test_wheel_and_server_sector(viewport):
                 }
             """)
             assert (mid + angle) % 360 == pytest.approx(90, abs=.01)
-            dialog.get_by_role("button", name="Продолжить").click()
+            dialog.get_by_role("button", name="Продолжить" if target else "К колесу").click()
         assert len(spin_requests) == len(targets)
         browser.close()

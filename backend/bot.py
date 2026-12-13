@@ -130,7 +130,7 @@ async def home(message, uid):
     chance = 100 * sum(p["weight"] for p in sectors if p["kind"] == "gift") / total if total else 0
     display = format_chance(chance)
     intro = (
-        "Забирай ежедневные прокруты и выигрывай подарки Telegram.\n\n"
+        "Забери ежедневный бонус и крути колесо. Собери лепестки, чтобы получить розу.\n\n"
         "Друг засчитывается после подписки на каналы и первого прокрута. "
         f"За каждые {settings.referral_target} подтверждённых приглашений "
         f"начисляем +{settings.referral_reward} к балансу."
@@ -144,11 +144,13 @@ async def home(message, uid):
         f"Серия дней: {profile['streak']}</blockquote>"
     )
     buttons = [
-        dict(text="🤝 Пригласить друга", style="success", web_app=mini_app("invite")),
-        dict(text="🎡 Открыть колесо", web_app=mini_app(), style="primary"),
+        dict(text="🌹 Открыть Rose Spin", style="primary", web_app=mini_app()),
+        dict(text="🎡 Крутить колесо", web_app=mini_app("wheel")),
+        dict(text="🤝 Пригласить друга", web_app=mini_app("friends")),
     ]
     if await available(uid):
         buttons.append(dict(text="🎁 Бонусы от спонсоров", callback_data="rose:sponsors"))
+    buttons.append(dict(text="❄️ Rose News", url="https://t.me/rose_new"))
     channel = logs["config"].get("channel", "")
     if channel.startswith("@"):
         buttons.append(dict(text="🏆 Выигрыши в реальном времени", url="https://t.me/" + channel[1:]))
@@ -218,18 +220,18 @@ async def challenge(m, uid, accessible=False):
         return
     code = "".join(secrets.choice("23456789ABCDEFGHJKMNPQRTUVWXY") for _ in range(5))
     await cache.setex(f"cap:{uid}", 180, code)
-    image = Image.new("RGB", (640, 502), "#30075b")
+    image = Image.new("RGB", (640, 502), "#102849")
     with Image.open(ROSE_BANNER) as header:
         image.paste(header.resize((640, 360), Image.Resampling.LANCZOS))
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((24, 370, 616, 483), radius=24, fill="#f3eaff")
+    draw.rounded_rectangle((24, 370, 616, 483), radius=24, fill="#ecf8ff")
     for _ in range(4):
         draw.line([(32 + secrets.randbelow(575), 380 + secrets.randbelow(91)) for _ in range(2)],
-                  fill="#c6a9dc", width=2)
+                  fill="#a6c8db", width=2)
     font = ImageFont.load_default(size=66)
     for i, char in enumerate(code):
         draw.text((85 + 102*i + secrets.randbelow(10), 379 + secrets.randbelow(13)),
-                  char, font=font, fill="#37055d")
+                  char, font=font, fill="#05234a")
     stream = io.BytesIO()
     image.save(stream, "PNG")
     from .config import current

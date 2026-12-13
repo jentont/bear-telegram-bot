@@ -15,6 +15,7 @@ import "./bears-wheel.css";
 import "./rose.css";
 import "./tidy.css";
 import "./rose-studio.css";
+import "./studio.css";
 
 const section = new URLSearchParams(location.search).get("section");
 const adminPage = location.pathname === "/admin" || section === "admin";
@@ -255,7 +256,7 @@ function App() {
         busy={busy} notice={notice} choose={action => void act(() => chooseAward(action))}/> : prize.kind === "empty" ? <>
       <div className="flight" aria-hidden="true">
         <svg viewBox="0 0 300 100">
-          <path d="M4 81C92 106 124 4 77 30S90 108 151 50" fill="none" stroke="#c9adff" strokeWidth="2" strokeDasharray="4 6" strokeLinecap="round"/>
+          <path d="M4 81C92 106 124 4 77 30S90 108 151 50" fill="none" stroke="#9edfff" strokeWidth="2" strokeDasharray="4 6" strokeLinecap="round"/>
         </svg>
         <div><Plane size={56}/></div>
       </div>

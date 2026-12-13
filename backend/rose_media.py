@@ -67,43 +67,36 @@ def friend_count(count):
     return f"{count} {noun}"
 
 
-def referral_banner(count):
-    source_assets = ASSETS.parents[1] / "frontend" / "src" / "assets"
-    font_path = ASSETS / "Manrope.ttf"
-    if not font_path.is_file():
-        font_path = source_assets / "Manrope.ttf"
-    rose_path = ASSETS / "payout-gifts" / "standard_rose.webp"
-    if not rose_path.is_file():
-        rose_path = source_assets / "gifts" / "standard_rose.webp"
+def gift_card(title, subtitle, art="standard_rose"):
+    """Shared 16:9 Telegram layout for the lobby, invites and wins."""
+    source = ASSETS.parents[1] / "frontend" / "src" / "assets"
+    def asset(name):
+        path = ASSETS / name
+        return path if path.is_file() else source / name.replace("payout-gifts/", "gifts/")
 
     def font(size, weight):
-        face = ImageFont.truetype(str(font_path), size)
+        face = ImageFont.truetype(str(asset("Manrope.ttf")), size)
         face.set_variation_by_axes([weight])
         return face
 
-    card = Image.new("RGB", (640, 360), "#1b092b")
-    draw = ImageDraw.Draw(card)
-    for radius in range(240, 14, -3):
-        glow = 1 - radius / 240
-        color = (int(27 + 54 * glow), int(9 + 12 * glow), int(43 + 77 * glow))
-        draw.ellipse((477 - radius, 180 - radius, 477 + radius, 180 + radius), fill=color)
-    draw = ImageDraw.Draw(card)
-    draw.rounded_rectangle((14, 14, 625, 345), radius=26, outline="#573a74", width=1)
-    draw.ellipse((360, 57, 600, 303), outline="#73508d", width=1)
-    with Image.open(rose_path) as source:
-        rose = source.convert("RGBA")
-        rose.thumbnail((223, 239), Image.Resampling.LANCZOS)
-    card.paste(rose, (480 - rose.width // 2, 179 - rose.height // 2), rose)
+    canvas = Image.new("RGB", (960,540), "#090f20")
+    draw = ImageDraw.Draw(canvas)
+    for radius in range(590,0,-3):
+        t=(1-radius/590)**2
+        draw.ellipse((730-radius,300-radius,730+radius,300+radius),
+                     fill=(9+int(32*t),15+int(104*t),32+int(195*t)))
+    draw.text((55,178),title,font=font(min(80,int(510*80/font(80,800).getlength(title))),800),
+              fill="white",anchor="lt")
+    draw.text((58,291),subtitle,font=font(30,550),fill="#b9c9e2",anchor="lt")
+    draw.text((58,449),"Rose Spin",font=font(24,750),fill="#7bb9ff",anchor="lt")
+    with Image.open(asset("payout-gifts/"+art+".webp")) as image:
+        sticker = image.convert("RGBA").resize((300,300),Image.Resampling.LANCZOS)
+    canvas.paste(sticker,(600,132),sticker)
+    return canvas
 
-    draw.text((43, 61), "ROSE DROP", font=font(23, 800), fill="#ddbbf8", anchor="lt")
-    label = friend_count(count)
-    count_font = font(57, 800)
-    if count_font.getlength(label) > 324:
-        size = int(57 * 324 / count_font.getlength(label))
-        count_font = font(size, 800)
-    draw.text((40, 135), label, font=count_font, fill="#fff3ff", anchor="lt")
-    draw.text((43, 222), "Приглашение засчитано", font=font(20, 650), fill="#d9c3e6", anchor="lt")
 
+def referral_banner(count):
+    card = gift_card(friend_count(count), "Приглашение засчитано", "standard_heart")
     output = BytesIO()
     card.save(output, "JPEG", quality=91, optimize=True)
     return BufferedInputFile(output.getvalue(), filename="rose-drop-friends.jpg")

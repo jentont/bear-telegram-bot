@@ -1,13 +1,25 @@
 import {InviteFriend, WheelSheet} from "./WheelSheet"
 import {GiftStrip} from "./GiftStrip"
 import {useEffect,useRef,useState} from "react"
-import {Ticket,RotateCw,Star,ChevronRight} from "lucide-react"
+import {Ticket,RotateCw,Star,ChevronRight,House,Disc3,Gift,UsersRound} from "lucide-react"
 import type {WheelProfile as Profile, Sector} from "./api"
 import {PrizeDial,Artwork} from "./PrizeDial"
 import {formatChance,odds,prizeKey,showcaseGifts} from "./giftArt"
+import rose from "./assets/gifts/standard_rose.webp"
+import box from "./assets/gifts/standard_box.webp"
+import bear from "./assets/gifts/standard_bear.webp"
+import heart from "./assets/gifts/standard_heart.webp"
+import diamond from "./assets/gifts/standard_diamond.webp"
+import bouquet from "./assets/gifts/standard_bouquet.webp"
 import petalArt from "./assets/gifts/rose_petal.webp"
 
 export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,streakExpired,roll,claim,buy,exchangePending,redeem}:{u:Profile;sectors:Sector[];angle:number;busy:boolean;reduced:boolean;spinning:boolean;recovering:boolean;left:number;streakExpired:boolean;roll:()=>void;claim:()=>void;buy:()=>void;exchangePending:boolean;redeem:()=>void}){
+ const [page,setPage]=useState<"home"|"wheel"|"gifts"|"friends">(
+   ()=>{
+     const section=new URLSearchParams(location.search).get("section")
+     if (recovering || exchangePending || section==="wheel") return "wheel"
+     return section==="friends" || section==="gifts" ? section : "home"
+   })
  const canSpin = !busy && (u.balance > 0 || recovering)
  const showPaidOffer = u.balance === 0 && left > 0 && !recovering && !spinning && u.paid_spin_price != null
  const [pick,select]=useState<string|null>(null)
@@ -34,8 +46,51 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
    const strip = dayList.current
    const selected = strip?.querySelector<HTMLElement>(".selected")
    if (strip && selected) strip.scrollLeft = selected.offsetLeft + selected.offsetWidth > strip.clientWidth ? selected.offsetLeft - strip.clientWidth / 3 : 0
- }, [activeDay])
+ }, [activeDay,page])
+ const clock = [Math.floor(left/3600), Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,"0")).join(":")
+ const tabs = [["home","Главная",House],["wheel","Колесо",Disc3],["gifts","Подарки",Gift],["friends","Друзья",UsersRound]] as const
+ function go(next:typeof page){
+   setPage(next)
+   window.scrollTo(0,0)
+ }
  return <div className="gift-room reference-wheel">
+ <div className="frost-brand"><img src={rose} alt=""/>Rose Spin
+   <button onClick={()=>go("wheel")} aria-label={`Прокруты · ${u.balance}`}><Ticket size={18}/>{u.balance}</button>
+ </div>
+ {page==="home" && <section className="lobby">
+   <button className="ice feature" onClick={()=>go("wheel")}>
+     <img src="/api/rose-menu.jpg" alt="Rose Spin"/>
+     <span>Крутить <ChevronRight size={15}/></span>
+   </button>
+   <button className="ice daily" disabled={busy || left>0} onClick={claim}>
+     <img src={box} alt=""/>Ежедневный бонус <span>{left ? clock : `+${dailyReward}`}</span>{!left && <ChevronRight size={16}/>}
+   </button>
+   <div className="twins">
+     <button className="ice collection" onClick={()=>go("gifts")}><img src={diamond} alt=""/>Подарки</button>
+     <button className="ice friends" onClick={()=>go("friends")}><img src={bear} alt=""/><img src={heart} alt=""/>Друзья</button>
+   </div>
+   <button className="ice garden" onClick={()=>showInfo("petals")}>
+     <span>Лепестки<small>{petals} из {petalTarget} до розы</small></span><img src={rose} alt=""/>
+   </button>
+   <a className="ice news" href="https://t.me/rose_new" target="_blank" rel="noreferrer">Rose News<img src={bouquet} alt=""/><ChevronRight size={18}/></a>
+ </section>}
+ {page==="friends" && <section className="lobby">
+   <h1>Друзья</h1>
+   <div className="ice friends summary"><img src={bear} alt=""/><span>{u.friends} <small>Подтверждено</small></span></div>
+   <div className="ice guide"><strong>+{u.referral_reward} за каждых {u.referral_target} друзей</strong>
+   <p>Друг засчитается, когда подпишется на обязательные каналы и впервые прокрутит колесо.</p>
+   <p>В ожидании · {u.friends_pending}<br/>До бонуса · {u.referral_target-u.friends%u.referral_target}</p></div>
+   <InviteFriend reference={u.ref}/>
+ </section>}
+ {page==="gifts" && <section className="lobby">
+   <h1>Подарки</h1>
+   <button className="ice garden" onClick={()=>showInfo("petals")}><span>Лепестки<small>{petals} из {petalTarget}</small></span><img src={rose} alt=""/>
+   </button>
+   <div className="catalog">{gifts.map(gift=><button key={prizeKey(gift)} className="ice" onClick={()=>select(prizeKey(gift))}>
+     <Artwork prize={gift}/><strong>{gift.title}</strong><small>{gift.weight ? odds(gift,sectors) : "Недоступен"}</small>
+   </button>)}</div>
+ </section>}
+ {page==="wheel" && <>
  <div className="wheel-play">
  <div className="room-title"><h1>Крути колесо</h1><p>{giftWeight ? "И выигрывай подарки бесплатно" : "Доступны бесплатные прокруты"}</p>
  </div>
@@ -105,6 +160,10 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
  </div>
  {demo&&<p className="wheel-trial">Пробные прокрутки без выдачи подарков</p>}
  </div>
+ </>}
+ <div role="navigation" aria-label="Разделы" className="frost-tabs">
+ {tabs.map(([key,label,Icon])=><button key={key} disabled={busy} aria-current={page===key?"page":undefined} onClick={()=>go(key)}><Icon size={21}/>{label}</button>)}
+ </div>
  {info==="petals"&&<WheelSheet label="Лепестки розы" close={()=>showInfo(null)} className="petal-sheet">
   <div className="petal-stage" aria-hidden="true"><img src={petalArt} alt=""/></div>
   <h2>Лепестки розы</h2>
@@ -127,7 +186,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
   <div className="showpiece"><Artwork prize={pickedGift} animated={!reduced}/></div>
   <h2 className="bears-result-title">{pickedGift.title}</h2>
   <p>{pickedGift.weight ? <>Вероятность выпадения · {odds(pickedGift,sectors)}</> : "Пока недоступен для выигрыша"}</p>
-  <button className="bears-primary" onClick={()=>select(null)}>К колесу</button>
+  <button className="bears-primary" onClick={()=>select(null)}>{page==="gifts"?"К подаркам":"К колесу"}</button>
  </WheelSheet>}
  </div>
 }

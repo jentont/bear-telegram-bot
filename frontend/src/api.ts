@@ -59,8 +59,8 @@ export async function api<T>(
 }
 export async function login() {
   if (!tg?.initData) throw Error("Откройте Rose Spin кнопкой в чате бота.");
-  tg.setHeaderColor?.("#111116");
-  tg.setBackgroundColor?.("#111116");
+  tg.setHeaderColor?.("#0b101b");
+  tg.setBackgroundColor?.("#0b101b");
   tg.ready();
   tg.expand();
   token = (await api<{ token: string }>("login", "POST", { data: tg.initData }))

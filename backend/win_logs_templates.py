@@ -3,10 +3,8 @@ from datetime import timezone
 
 from .chances import format_chance
 
-NORMAL = "🎁 {username} получает {gift_name} · {gift_price} ⭐\nШанс {chance}% · @{bot_username}"
-RARE = (
-    "🏆 Редкий приз\n{username} получает {gift_name}\nШанс {chance}% · @{bot_username}"
-)
+NORMAL = "🌹 Rose Spin · {gift_name}\n\nПобедитель — {username}\nСтоимость — {gift_price} ⭐\nШанс — {chance}%\n\n@{bot_username}"
+RARE = "🏆 Редкий выигрыш · {gift_name}\n\nПобедитель — {username}\nШанс — {chance}%\n\n@{bot_username}"
 FIELDS = set(
     "username name gift_name gift_price chance bot_username date time spin_id".split()
 )

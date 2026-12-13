@@ -1,0 +1,113 @@
+body:has(.roulette-page,.rose-entry) {background:#0b101b}
+main.roulette-page:has(.gift-room),main.rose-entry {
+  --rose-button:#2463b0;
+  --rose-muted:#c1d9f4;
+  background:#0b101b;
+  max-width:480px;
+  padding: max(10px,env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom));
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+.frost-brand,.frost-brand button,.lobby .daily,.lobby .news,.frost-tabs,.frost-tabs button {
+  display:flex;align-items:center;gap:7px;
+}
+.frost-brand {font-size:23px;font-weight:700;letter-spacing:-1px;margin-bottom:15px}
+.frost-brand button {margin-left:auto}
+.frost-brand img {width:36px;transform:rotate(-15deg)}
+.frost-brand button,.roulette-page .reference-wheel .wheel-tools button {
+  background:#102d51dc;border:1px solid #97cbff6b;color:white;
+  border-radius:22px; padding:7px 13px;font-weight:650;box-shadow:inset 0 2px 8px #95cbff30;
+}
+.frost-brand svg,.daily span {color:#b0e4ff}
+.lobby {background:none;border:0;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:100%}
+main .reference-wheel .lobby h1,main.roulette-page .room-title h1 {
+  margin:4px 0 6px;font:650 27px/1.14 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:-1px;
+  background:none;color:white;-webkit-text-fill-color:white;text-transform:none;text-shadow:none;
+}
+.lobby .ice {
+  position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:flex-start;
+  width:100%;margin:0;padding:15px;border-radius:19px;border:1px solid #ffffff0f;
+  color:white;text-align:left;font:650 18px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:-.45px;text-decoration:none;
+  background:#192333;
+  box-shadow:none;
+}
+.lobby .ice img {object-fit:contain;filter:drop-shadow(0 7px 7px #020c26a8)}
+.lobby .daily,.lobby .news {min-height:56px;padding:8px 12px;font-size:clamp(13px,3.7vw,16px)}
+.daily img {width:34px}
+.daily span,.news svg {margin-left:auto}
+.daily span {font-size:12px;font-variant-numeric:tabular-nums}
+.lobby small {display:block;color:#c5e2ff;font:650 13px/1.4 -apple-system,system-ui,sans-serif;letter-spacing:0;margin-top:7px}
+.twins {display:grid;grid-template-columns:1fr 1.25fr;gap:10px}
+.twins .ice {height:clamp(115px,16dvh,150px);align-items:flex-end}
+.lobby .collection {background:radial-gradient(ellipse at 64% 25%,#437ec3,#112341 80%)}
+.lobby .friends {background:radial-gradient(ellipse at 76% 30%,#7864ab,#192040 75%)}
+.twins img,.summary img {position:absolute;width:60%;height:72%;right:5%;top:4%;z-index:-1}
+.friends img+img {width:32%;right:44%;top:14%;transform:rotate(-18deg)}
+.lobby .garden {min-height:102px;background:linear-gradient(110deg,#1a1e2f,#422039)}
+.garden img,.news img {position:absolute;right:7%;height:94%;transform:rotate(14deg);z-index:-1}
+.news img {right:14%}
+.garden button {background:#1a355d;border:1px solid #ffffff66;color:white;border-radius:20px;margin-left:auto;padding:8px}
+.lobby .summary {height:150px;font-size:36px}
+.lobby .guide,.lobby .catalog button {flex-direction:column;align-items:flex-start}
+.guide p {font-size:14px;line-height:1.55;font-weight:550;margin:12px 0 0;color:#d5e4ff}
+.catalog {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.lobby .catalog button {font-size:14px;overflow-wrap:anywhere}
+.catalog img,.catalog svg {height:86px;width:100%;margin-bottom:9px}
+.frost-tabs {
+ position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ width:min(calc(100% - 24px),456px);z-index:6;gap:3px;border-radius:32px;padding:5px;
+ border:1px solid #ffffff18;background:#192231ed;backdrop-filter:blur(18px);box-shadow:0 5px 25px #020716;
+}
+.frost-tabs button {flex:1;justify-content:center;flex-direction:column;gap:3px;border:0;border-radius:26px;background:none;padding:7px 0;color:#b9cee8;font:700 11px -apple-system,system-ui,sans-serif}
+.frost-tabs [aria-current] {background:#2a405d;color:#94d4ff}
+main.roulette-page .room-title h1 {margin:0;font-size:23px}
+main.roulette-page .room-title p,main.roulette-page .line-heading h2 {color:white;text-shadow:0 1px 5px #001433}
+main.roulette-page .reference-wheel .day-list,main.roulette-page .gift-strip {background:#102746e6}
+.roulette-page .day-list > span {color:#c6e1ff}
+main.roulette-page .dial-stage {width:min(95%,max(210px,calc(100dvh - 550px)))}
+main.roulette-page .bears-sheet, main.roulette-page .bears-sheet .showpiece {
+ background:radial-gradient(ellipse at 50% 5%,#254f82,#10223c 75%);border-color:#87c9ff55;
+}
+main.roulette-page .reference-wheel .action-line button.free-spin,main.roulette-page .action-line .bears-primary,
+main.roulette-page .bears-sheet .bears-primary,.lobby .bears-primary,.rose-entry button,.rose-entry .entry-action {
+ background:#157ad5;border:1px solid #8ac7ff88;color:white;
+ border-radius:16px;min-height:46px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:650;
+}
+main.roulette-page .reference-wheel .action-line .paid-spin,main.roulette-page .action-line:not(.paid-offer) .bears-primary,.roulette-page .win-share {background:#122b4c;border:1px solid #7fafe568}
+.flight div {background:linear-gradient(#72c8ff,#2271c4);box-shadow:0 8px 22px #0b101b}
+.rose-entry .rose-link {color:#bbe3ff;background:#122e53;border-radius:15px}
+.rose-entry button {width:100%}
+@media(prefers-reduced-motion:no-preference){
+ .lobby {animation:arrive .25s ease-out}
+ .ice:active {transform:scale(.98)}
+ @keyframes arrive {from{opacity:0;transform:translateY(8px)}}
+}
+
+.lobby .feature {padding:0;aspect-ratio:16/9;display:block;background:#0d1b35}
+.lobby .feature img {width:100%;height:100%;display:block;filter:none}
+.lobby .feature span {position:absolute;bottom:12%;left:4%;background:#fff;color:#101929;display:flex;align-items:center;padding:8px 12px;border-radius:20px;font-size:14px;gap:4px}
+.lobby .daily:disabled {opacity:1;cursor:default}
+main.roulette-page .reference-wheel .action-line:has(.free-spin,.daily-claim) > a.bears-primary {display:none}
+main.roulette-page .reference-wheel .action-line.paid-offer > a.bears-primary {display:flex}
+main.roulette-page .reference-wheel .action-line .daily-claim {color:#c4dbf5}
+main.roulette-page .reference-wheel .action-line .daily-claim span {color:inherit}
+main.roulette-page .win-sheet .win-title, main.roulette-page .petal-sheet h2 {font:700 24px/1.2 -apple-system,system-ui,sans-serif;text-transform:none}
+main.roulette-page .reference-wheel .day-list .selected {color:#094677;background:#d6ecff}
+main.roulette-page .spin-boost-badge {color:#165089;background:#d6ecff}
+
+@media (max-height: 740px) {
+  .frost-brand {margin:0 0 8px;font-size:19px}
+  .frost-brand button {padding-block:5px}
+  .lobby,.twins {gap:7px}
+  .lobby .feature {aspect-ratio:16/9}
+  .lobby .feature span {bottom:7%;padding:6px 10px;font-size:13px}
+  .lobby .feature img {object-fit:cover}
+  .lobby .daily,.lobby .news {min-height:43px;padding-block:4px}
+  .twins .ice {height:92px;font-size:16px;padding:10px}
+  .twins img {height:65%}
+  .lobby .garden {min-height:72px;padding:10px}
+  .lobby .garden img {height:82%}
+  .frost-tabs {padding:3px}
+  .frost-tabs button {padding:4px 0}
+  .roulette-page .wheel-details {display:flex;flex-direction:column}
+  main.roulette-page .action-line {order:-1;margin:6px 0 14px}
+}
