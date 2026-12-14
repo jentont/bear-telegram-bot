@@ -451,35 +451,12 @@ main.wheel-loading {
   background: #201c2c;
   border-color: #423857;
 }
-.flight { position: relative; width: min(100%, 300px); margin: auto; }
-.flight > svg { width: 100%; }
-.flight div {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  margin: -40px;
-  width: 80px;
-  height: 80px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: linear-gradient(#ccadff, #8146df);
-  box-shadow: 0 6px 18px #03142355;
-}
 .roulette-page .empty-spin-sheet h2 { margin: 6px 0; font: 800 25px/1.2 Manrope, sans-serif; }
 .roulette-page .empty-spin-sheet p { margin: 0 auto 18px; font-size: 14px; }
 .roulette-page .empty-spin-sheet .bears-primary { width: 100%; margin: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .flight div { animation: takeoff .85s cubic-bezier(.22,.72,.25,1) both; }
-  .flight > svg { animation: contrail .9s ease both; }
   .bears-sheet .showpiece img, .win-art img, .petal-stage img { animation: reveal-gift .48s ease-out both; }
 }
-@keyframes takeoff {
-  from { transform: translate(-140px,30px) rotate(35deg) scale(.2); opacity: 0; }
-  45% { transform: translate(-66px,-12px) rotate(-32deg) scale(.65); opacity: 1; }
-  78% { transform: translate(4px,4px) rotate(8deg) scale(1.06); }
-  to { transform: none; }
-}
-@keyframes contrail { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes reveal-gift { from { transform: scale(.6) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.07); } }
 .wheel-loading .entry-action {
   display: inline-flex;

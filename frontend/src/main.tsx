@@ -3,7 +3,9 @@ import { createRoot } from "react-dom/client";
 import { useReducedMotion } from "framer-motion";
 import { AdminPanel } from "./AdminPanel";
 import { GiftRoom } from "./GiftRoom";
-import { Artwork, Plane } from "./PrizeDial";
+import thinking from "./assets/utya-think.webp";
+import thinkingStill from "./assets/utya-think-still.webp";
+import { Artwork } from "./PrizeDial";
 import { InviteFriend, WheelSheet } from "./WheelSheet";
 import { ApiError, api, login, tg, type WheelProfile as Profile, type Sector } from "./api";
 import { odds, wheelFaces } from "./giftArt";
@@ -254,12 +256,7 @@ function App() {
       {wonGift ? <WinResult prize={prize} status={outcome.status} card={outcome.card}
         reference={profile.ref} reduced={!!reduced} close={() => setOutcome(undefined)}
         busy={busy} notice={notice} choose={action => void act(() => chooseAward(action))}/> : prize.kind === "empty" ? <>
-      <div className="flight" aria-hidden="true">
-        <svg viewBox="0 0 300 100">
-          <path d="M4 81C92 106 124 4 77 30S90 108 151 50" fill="none" stroke="#9edfff" strokeWidth="2" strokeDasharray="4 6" strokeLinecap="round"/>
-        </svg>
-        <div><Plane size={56}/></div>
-      </div>
+      <img className="utya-thinking" src={reduced ? thinkingStill : thinking} width="100" height="100" alt=""/>
       <h2>Без приза</h2>
       <p>{busy ? "Обновляем баланс…" : `Осталось прокрутов · ${profile.balance}`}</p>
       <button className="bears-primary" onClick={() => setOutcome(undefined)}>К колесу</button>

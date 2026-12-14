@@ -66,7 +66,7 @@ export async function login() {
   token = (await api<{ token: string }>("login", "POST", { data: tg.initData }))
     .token;
 }
-export type Sector = { delivery?: string; title: string; kind: string; weight: number; price?:number; art?:string; gift?:string; emoji?:string; exchange_spins?:number };
+export type Sector = { amount?:number; delivery?: string; title: string; kind: string; weight: number; price?:number; art?:string; gift?:string; emoji?:string; exchange_spins?:number };
 export type Profile = {
   username?:string;
   name: string;

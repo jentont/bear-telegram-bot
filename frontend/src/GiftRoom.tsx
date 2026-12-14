@@ -54,9 +54,9 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
    window.scrollTo(0,0)
  }
  return <div className="gift-room reference-wheel">
- <div className="frost-brand"><img src={rose} alt=""/>Rose Spin
+ {page!=="wheel" && <div className="frost-brand"><img src={rose} alt=""/>Rose Spin
    <button onClick={()=>go("wheel")} aria-label={`Прокруты · ${u.balance}`}><Ticket size={18}/>{u.balance}</button>
- </div>
+ </div>}
  {page==="home" && <section className="lobby">
    <button className="ice feature" onClick={()=>go("wheel")}>
      <img src="/api/rose-menu.jpg" alt="Rose Spin"/>
@@ -92,13 +92,12 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
  </section>}
  {page==="wheel" && <>
  <div className="wheel-play">
- <div className="room-title"><h1>Крути колесо</h1><p>{giftWeight ? "И выигрывай подарки бесплатно" : "Доступны бесплатные прокруты"}</p>
+ <div className="dial-title">
+   <button onClick={()=>showInfo("petals")} aria-label={`Лепестки: ${petals} из ${petalTarget}`}><img src={petalArt} alt=""/>{petals}/{petalTarget}</button>
+   <h1>Крути колесо</h1>
+   <button onClick={()=>showInfo("chance")} aria-label={`Шанс на подарок ${chance}`}>{chance}</button>
  </div>
  <div className="dial-field">
-   <div className="wheel-tools"><button className="wheel-balance" onClick={()=>showInfo("petals")} aria-label={`Лепестки: ${petals} из ${petalTarget}`}><img src={petalArt} alt=""/> {petals}/{petalTarget}</button><div>
-     <button onClick={()=>showInfo("chance")}>Шанс {chance}</button>
-     <button onClick={()=>showInfo("friends")}>+{u.referral_reward} {u.referral_reward===1?"спин":"спина"}</button>
-   </div></div>
    <PrizeDial {...{sectors,angle,spinning,reduced}} interactive={!busy} idle={!busy && !recovering && angle === 0 && pick === null && info === null} onSpin={canSpin ? roll : undefined}/>
  </div>
  </div>
@@ -116,15 +115,13 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
    </div>
  </div>
  <div className="prize-gallery" role="region" aria-labelledby="prize-strip-title">
-   <div className="line-heading"><h2 id="prize-strip-title">Возможные призы</h2></div>
+   <div className="line-heading"><h2 id="prize-strip-title">Возможные призы</h2><button className="all-gifts" onClick={()=>go("gifts")}>Все <ChevronRight size={14}/></button></div>
    <div className="prize-track">
    <GiftStrip>
      {gifts.map(gift => (
        <button className="gift-card" key={prizeKey(gift)} aria-label={gift.title} title={gift.title} onClick={() => select(prizeKey(gift))}>
          <span className="gift-layer" aria-hidden="true">
-           {gift.gift === "RosePremium3" ? (
-             <span className="gift-tile gift-tile-premium"><Star fill="currentColor" strokeLinejoin="round"/></span>
-           ) : gift.gift === "RoseMystery" ? (
+           {gift.gift === "RoseMystery" ? (
              <span className="gift-tile gift-tile-mystery">?</span>
            ) : (
              <Artwork prize={gift}/>

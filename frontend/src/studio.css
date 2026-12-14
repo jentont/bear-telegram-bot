@@ -111,3 +111,42 @@ main.roulette-page .spin-boost-badge {color:#165089;background:#d6ecff}
   .roulette-page .wheel-details {display:flex;flex-direction:column}
   main.roulette-page .action-line {order:-1;margin:6px 0 14px}
 }
+
+/* Wheel */
+.dial-title {display:flex;justify-content:space-between;align-items:center;gap:4px;margin:9px 0}
+main .reference-wheel .dial-title h1 {
+  color:#f5f9ff;background:none;text-transform:none;font:650 clamp(16px,5vw,21px)/1.3 -apple-system,system-ui,sans-serif;
+  letter-spacing:-.55px;margin:0;
+}
+.dial-title button {
+  display:flex;align-items:center;justify-content:center;gap:4px;background:#182438;
+  color:#cce5ff;border-radius:20px;min-width:66px;min-height:35px;font:600 13px system-ui;padding:6px 9px;
+}
+.dial-title img {width:16px}
+main.roulette-page .dial-field {padding:9px 0 12px}
+main.roulette-page .dial-stage {
+  width:min(98%,max(246px,calc(100dvh - 447px)),403px);
+  margin:auto;translate:none;filter:none;
+}
+main.roulette-page .dial-stage::after {content:none}
+main.roulette-page .ink-pointer {width:10%;right:-1%}
+main.roulette-page .line-heading h2 {font:600 14px system-ui;color:#c4d0df;letter-spacing:-.2px;text-shadow:none}
+main.roulette-page .line-heading {margin-bottom:7px}
+.all-gifts {display:flex;align-items:center;padding:0 0 0 10px;color:#61baff;font:500 14px system-ui;background:none}
+main.roulette-page .gift-strip {background:transparent;padding:0 10px 0 0;gap:6px;min-height:0;border-radius:13px}
+main.roulette-page .gift-strip .gift-card {background:#182235;border-radius:14px;flex-basis:17%;height:clamp(48px,15vw,65px);padding:5px}
+main.roulette-page .reference-wheel .day-list {background:#161f30;border-radius:12px}
+main.roulette-page .reference-wheel .day-list .selected {background:#294c71;color:#bde5ff;border-radius:9px}
+main.roulette-page .day-list span {font:500 12px system-ui; color:#abbcd2}
+main.roulette-page .prize-gallery {margin:10px 0 18px}
+main.roulette-page .reference-wheel .action-line button.free-spin {background:#2394ed;border:0;font:600 16px system-ui}
+main.roulette-page .reference-wheel .action-line .daily-claim {font-size:14px;color:#80caff}
+main.roulette-page .reference-wheel .action-line .daily-claim-primary {color:white}
+@media (max-height:740px) {
+  main.roulette-page .dial-stage {width:min(96%,46dvh)}
+  main.roulette-page .dial-field {padding-block:2px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .moving .duck-core {transform-origin:160px 160px;animation:duck-nod .5s ease-in-out 7 alternate}
+  @keyframes duck-nod {from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+}
