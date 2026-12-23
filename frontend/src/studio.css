@@ -33,7 +33,7 @@ main .reference-wheel .lobby h1,main.roulette-page .room-title h1 {
 }
 .lobby .ice img {object-fit:contain;filter:drop-shadow(0 7px 7px #020c26a8)}
 .lobby .daily,.lobby .news {min-height:56px;padding:8px 12px;font-size:clamp(13px,3.7vw,16px)}
-.daily img {width:34px}
+.lobby .daily > svg:first-child {color:#80caff;margin-inline:4px}
 .daily span,.news svg {margin-left:auto}
 .daily span {font-size:12px;font-variant-numeric:tabular-nums}
 .lobby small {display:block;color:#c5e2ff;font:600 13px/1.4 var(--ui,system-ui);letter-spacing:0;margin-top:7px}
@@ -95,8 +95,6 @@ main.roulette-page .reference-wheel .action-line .paid-spin,main.roulette-page .
 .lobby .daily:disabled {opacity:1;cursor:default}
 main.roulette-page .reference-wheel .action-line:has(.free-spin,.daily-claim) > a.bears-primary {display:none}
 main.roulette-page .reference-wheel .action-line.paid-offer > a.bears-primary {display:flex}
-main.roulette-page .reference-wheel .action-line .daily-claim {color:#c4dbf5}
-main.roulette-page .reference-wheel .action-line .daily-claim span {color:inherit}
 main.roulette-page .win-sheet .win-title, main.roulette-page .petal-sheet h2 {font:700 24px/1.2 var(--ui,system-ui);text-transform:none}
 main.roulette-page .reference-wheel .day-list .selected {color:#094677;background:#d6ecff}
 main.roulette-page .spin-boost-badge {color:#165089;background:#d6ecff}
@@ -166,7 +164,7 @@ main.roulette-page .day-list span {justify-content:center;flex:0 0 calc((100% - 
 main.roulette-page .prize-gallery {margin:10px 0 18px}
 main.roulette-page .reference-wheel .action-line button.free-spin {background:linear-gradient(108deg,#138eed,#4d7af5 59%,#8759eb);box-shadow:inset 0 1px #ffffff38,0 6px 22px #2874ff25;border:0;font:600 17px var(--ui)}
 main.roulette-page .reference-wheel .action-line .daily-claim {font-size:14px;color:#80caff}
-main.roulette-page .reference-wheel .action-line .daily-claim-primary {color:white}
+main.roulette-page .reference-wheel .action-line .daily-claim-primary {color:white;background:#216bc4;border-radius:16px}
 @media (max-height:740px) {
   main.roulette-page .dial-stage {width:min(93%,46dvh)}
   main.roulette-page .dial-field {padding-block:2px}

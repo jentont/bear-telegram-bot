@@ -7,7 +7,6 @@ import {PrizeDial,Artwork} from "./PrizeDial"
 import {formatChance,odds,prizeKey,showcaseGifts} from "./giftArt"
 import rose from "./assets/gifts/standard_rose.webp"
 import badge from "./assets/telegram-premium.svg"
-import box from "./assets/gifts/standard_box.webp"
 import bear from "./assets/gifts/standard_bear.webp"
 import diamond from "./assets/gifts/standard_diamond.webp"
 import bouquet from "./assets/gifts/standard_bouquet.webp"
@@ -65,7 +64,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
      <span>Крутить <ChevronRight size={15}/></span>
    </button>
    <button className="ice daily" disabled={busy || left>0} onClick={claim}>
-     <img src={box} alt=""/>Ежедневный бонус <span>{left ? clock : `+${dailyReward}`}</span>{!left && <ChevronRight size={16}/>}
+     <Ticket size={22} aria-hidden="true"/>Ежедневный бонус <span>{left ? clock : `+${dailyReward}`}</span>{!left && <ChevronRight size={16}/>}
    </button>
    <div className="twins">
      <button className="ice collection" onClick={()=>go("gifts")}><img src={diamond} alt=""/>Подарки</button>
@@ -145,7 +144,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
   {(u.balance > 0 || recovering || spinning) &&
     <button className="free-spin" aria-busy={spinning || undefined} disabled={!canSpin} onClick={roll}><RotateCw size={17} aria-hidden="true"/>{spinning?"Вращается…":recovering?"Проверить прокрут":`Крутить · ${u.balance}`}{u.next_spin_boosted && !spinning && !recovering && <span className="spin-boost-badge">шанс ×2</span>}</button>}
   {left === 0 && <button className={u.balance || recovering || spinning ? "daily-claim" : "daily-claim daily-claim-primary"} disabled={busy} onClick={claim}>
-    <Ticket size={14} aria-hidden="true"/> Забрать ежедневную награду <span>+{dailyReward}</span>
+    <Ticket size={14} aria-hidden="true"/> Забрать бонус <span>+{dailyReward}</span>
   </button>}
   {showPaidOffer && <>
     <p className="paid-offer-note">Бесплатные прокруты закончились</p>
