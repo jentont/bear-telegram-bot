@@ -2,8 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { tg, type Sector } from "./api";
 import { giftArt } from "./giftArt";
 import { Artwork } from "./PrizeDial";
-import hearts from "./assets/utya-hearts.webp";
-import heartsStill from "./assets/utya-hearts-still.webp";
+import shareIcon from "./assets/telegram-premium.svg";
 
 const colors = ["#8655ec", "#ffba1c", "#e7f2ff", "#95e7fb", "#ff628d", "#8ce69f"];
 
@@ -44,7 +43,7 @@ export function WinResult({prize, status, card, reference, reduced, close, busy,
         tg.openTelegramLink(share.href);
       }
     }}>
-      <img src={reduced ? heartsStill : hearts} alt=""/>
+      <img src={shareIcon} alt=""/>
       <span>Похвастаться друзьям</span>
       <ArrowUpRight size={16} aria-hidden="true"/>
     </a>

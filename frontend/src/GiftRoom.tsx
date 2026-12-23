@@ -6,9 +6,9 @@ import type {WheelProfile as Profile, Sector} from "./api"
 import {PrizeDial,Artwork} from "./PrizeDial"
 import {formatChance,odds,prizeKey,showcaseGifts} from "./giftArt"
 import rose from "./assets/gifts/standard_rose.webp"
+import badge from "./assets/telegram-premium.svg"
 import box from "./assets/gifts/standard_box.webp"
 import bear from "./assets/gifts/standard_bear.webp"
-import heart from "./assets/gifts/standard_heart.webp"
 import diamond from "./assets/gifts/standard_diamond.webp"
 import bouquet from "./assets/gifts/standard_bouquet.webp"
 import petalArt from "./assets/gifts/rose_petal.webp"
@@ -59,7 +59,9 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
  </div>}
  {page==="home" && <section className="lobby">
    <button className="ice feature" onClick={()=>go("wheel")}>
-     <img src="/api/rose-menu.jpg" alt="Rose Spin"/>
+     <strong>Колесо<br/>подарков</strong>
+     <img className="hero-rose" src={rose} alt=""/>
+     <img className="hero-star" src={badge} alt=""/>
      <span>Крутить <ChevronRight size={15}/></span>
    </button>
    <button className="ice daily" disabled={busy || left>0} onClick={claim}>
@@ -67,10 +69,10 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
    </button>
    <div className="twins">
      <button className="ice collection" onClick={()=>go("gifts")}><img src={diamond} alt=""/>Подарки</button>
-     <button className="ice friends" onClick={()=>go("friends")}><img src={bear} alt=""/><img src={heart} alt=""/>Друзья</button>
+     <button className="ice friends" onClick={()=>go("friends")}><img src={bear} alt=""/>Друзья</button>
    </div>
    <button className="ice garden" onClick={()=>showInfo("petals")}>
-     <span>Лепестки<small>{petals} из {petalTarget} до розы</small></span><img src={rose} alt=""/>
+     <span>Лепестки<small>{petals} из {petalTarget} до розы</small><progress value={petals} max={petalTarget}/></span><img src={rose} alt=""/>
    </button>
    <a className="ice news" href="https://t.me/rose_new" target="_blank" rel="noreferrer">Rose News<img src={bouquet} alt=""/><ChevronRight size={18}/></a>
  </section>}
@@ -78,7 +80,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
    <h1>Друзья</h1>
    <div className="ice friends summary"><img src={bear} alt=""/><span>{u.friends} <small>Подтверждено</small></span></div>
    <div className="ice guide"><strong>+{u.referral_reward} за каждых {u.referral_target} друзей</strong>
-   <p>Друг засчитается, когда подпишется на обязательные каналы и впервые прокрутит колесо.</p>
+   <p>Пригласи друга. Когда он подпишется на обязательные каналы и впервые прокрутит колесо, ты получишь уведомление.</p>
    <p>В ожидании · {u.friends_pending}<br/>До бонуса · {u.referral_target-u.friends%u.referral_target}</p></div>
    <InviteFriend reference={u.ref}/>
  </section>}
@@ -95,7 +97,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
  <div className="dial-title">
    <button onClick={()=>showInfo("petals")} aria-label={`Лепестки: ${petals} из ${petalTarget}`}><img src={petalArt} alt=""/>{petals}/{petalTarget}</button>
    <h1>Крути колесо</h1>
-   <button onClick={()=>showInfo("chance")} aria-label={`Шанс на подарок ${chance}`}>{chance}</button>
+   <button onClick={()=>showInfo("chance")} aria-label={`Шанс на подарок ${chance}`}><img src={badge} alt=""/>{chance}</button>
  </div>
  <div className="dial-field">
    <PrizeDial {...{sectors,angle,spinning,reduced}} interactive={!busy} idle={!busy && !recovering && angle === 0 && pick === null && info === null} onSpin={canSpin ? roll : undefined}/>
@@ -109,7 +111,7 @@ export function GiftRoom({u,sectors,angle,busy,reduced,spinning,recovering,left,
        const day=index+1
        const reward=schedule[(streak-activeDay+index) % schedule.length]
        return <span key={day} className={day===activeDay ? "selected" : undefined} aria-current={day===activeDay ? "step" : undefined}>
-         {day} день{reward>1 && <small>+{reward} <Ticket size={11} aria-hidden="true"/></small>}
+         День {day}{reward>1 && <small>+{reward} <Ticket size={11} aria-hidden="true"/></small>}
        </span>
      })}
    </div>

@@ -3,8 +3,7 @@ import { createRoot } from "react-dom/client";
 import { useReducedMotion } from "framer-motion";
 import { AdminPanel } from "./AdminPanel";
 import { GiftRoom } from "./GiftRoom";
-import thinking from "./assets/utya-think.webp";
-import thinkingStill from "./assets/utya-think-still.webp";
+import premiumIcon from "./assets/telegram-premium.svg";
 import { Artwork } from "./PrizeDial";
 import { InviteFriend, WheelSheet } from "./WheelSheet";
 import { ApiError, api, login, tg, type WheelProfile as Profile, type Sector } from "./api";
@@ -256,7 +255,7 @@ function App() {
       {wonGift ? <WinResult prize={prize} status={outcome.status} card={outcome.card}
         reference={profile.ref} reduced={!!reduced} close={() => setOutcome(undefined)}
         busy={busy} notice={notice} choose={action => void act(() => chooseAward(action))}/> : prize.kind === "empty" ? <>
-      <img className="utya-thinking" src={reduced ? thinkingStill : thinking} width="100" height="100" alt=""/>
+      <img src={premiumIcon} width="60" height="60" alt=""/>
       <h2>Без приза</h2>
       <p>{busy ? "Обновляем баланс…" : `Осталось прокрутов · ${profile.balance}`}</p>
       <button className="bears-primary" onClick={() => setOutcome(undefined)}>К колесу</button>
